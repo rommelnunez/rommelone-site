@@ -28,8 +28,9 @@ const DOT_HIT_SIZE = 28;
 const DOT_MAGNET_RADIUS = 62;
 const SECTION_FADE_MS = 550;
 const SCROLL_PIXELS_PER_STOP = 760;
-const SCROLL_SETTLE_MS = 90;
-const SCROLL_COMMIT_FRACTION = 0.05;
+const SCROLL_SNAP_MS = 280;
+const SCROLL_DIRECTION_NOISE_PX = 2;
+const CUT_SCROLL_COMMIT_FRACTION = 0.05;
 
 const isCampaign = (p: Project) => p.videos.length > 0;
 const isCommercial = (p: Project) => p.projectType === "commercial";
@@ -49,13 +50,12 @@ export default function ProjectSlideshow({
   const [workSection, setWorkSection] = useState<WorkSection>("music-videos");
   const [activeIndex, setActiveIndex] = useState(0);
   const [cutIndex, setCutIndex] = useState(0);
-  const [scrollPosition, setScrollPosition] = useState(0);
   const [wheelBlend, setWheelBlend] = useState<{
     from: number;
     to: number;
     progress: number;
   } | null>(null);
-  const [wheelActive, setWheelActive] = useState(false);
+  const wheelActive = wheelBlend !== null;
   const [hashReady, setHashReady] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const finishLoading = useCallback(() => setIsLoading(false), []);
@@ -72,16 +72,31 @@ export default function ProjectSlideshow({
   const railScrubbingRef = useRef(false);
   const railClickSuppressedRef = useRef(false);
   const userNavRef = useRef(false);
-  const scrollPositionRef = useRef(0);
-  const wheelActiveRef = useRef(false);
-  const wheelSettleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wheelSnapFrame = useRef<number | null>(null);
   const wheelGestureRef = useRef<{
     from: number;
     axis: "horizontal" | "vertical";
     mode: "cut" | "project";
     distance: number;
     projectChanged: boolean;
+    lastInputAt: number;
+    snap: {
+      from: number;
+      to: number;
+      settled: number;
+      inputProgress: number;
+      displayedProgress: number;
+    } | null;
   } | null>(null);
+
+  const resetWheelGesture = useCallback(() => {
+    if (wheelSnapFrame.current !== null) {
+      cancelAnimationFrame(wheelSnapFrame.current);
+      wheelSnapFrame.current = null;
+    }
+    wheelGestureRef.current = null;
+    setWheelBlend(null);
+  }, []);
 
   // Custom cursor state
   const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
@@ -125,15 +140,12 @@ export default function ProjectSlideshow({
     ),
     [deck]
   );
-  const displayedStops = wheelActive && wheelBlend
+  const displayedStops = wheelBlend
     ? [
         { stop: stops[wheelBlend.from], weight: 1 - wheelBlend.progress },
         { stop: stops[wheelBlend.to], weight: wheelBlend.progress },
       ]
-    : [
-        { stop: stops[Math.floor(scrollPosition)], weight: 1 - (scrollPosition % 1) },
-        { stop: stops[Math.ceil(scrollPosition)], weight: scrollPosition % 1 },
-      ];
+    : [{ stop: { projectIndex: activeIndex, cutIndex }, weight: 1 }];
   const lowerVisibleProjectIndex = Math.min(
     ...displayedStops
       .filter((item) => item.stop && item.weight > 0)
@@ -181,16 +193,6 @@ export default function ProjectSlideshow({
     userNavRef.current = false;
   }, [workSection]);
 
-  useEffect(() => {
-    if (wheelActiveRef.current) return;
-    const index = stops.findIndex(
-      (stop) => stop.projectIndex === activeIndex && stop.cutIndex === cutIndex
-    );
-    if (index < 0) return;
-    scrollPositionRef.current = index;
-    setScrollPosition(index);
-  }, [activeIndex, cutIndex, stops]);
-
   // Project hashes open the matching slide, including projects in Commercials.
   useEffect(() => {
     const openHash = () => {
@@ -199,11 +201,7 @@ export default function ProjectSlideshow({
         item.slug === hash || (hash === "apple" && item.title.toLowerCase().startsWith("apple"))
       );
       if (project) {
-        if (wheelSettleTimer.current) clearTimeout(wheelSettleTimer.current);
-        wheelGestureRef.current = null;
-        wheelActiveRef.current = false;
-        setWheelActive(false);
-        setWheelBlend(null);
+        resetWheelGesture();
         const section = isCommercial(project) ? "commercials" : "music-videos";
         const sectionDeck = section === "commercials" ? commercialProjects : musicVideoProjects;
         const index = sectionDeck.findIndex((item) => item.slug === project.slug);
@@ -226,7 +224,7 @@ export default function ProjectSlideshow({
       window.removeEventListener("hashchange", openHash);
       window.removeEventListener("popstate", openHash);
     };
-  }, [projects, commercialProjects, musicVideoProjects]);
+  }, [projects, commercialProjects, musicVideoProjects, resetWheelGesture]);
 
   useEffect(() => {
     if (!hashReady || wheelActive || focusedProject || !current) return;
@@ -341,6 +339,7 @@ export default function ProjectSlideshow({
   const step = useCallback(
     (direction: 1 | -1, axis: "vertical" | "horizontal") => {
       if (locked.current || isPhotos) return;
+      resetWheelGesture();
       const slide = deckRef.current[activeIndexRef.current];
       if (axis === "horizontal" && slide && slide.videos.length > 0) {
         const next = cutIndexRef.current + direction;
@@ -356,20 +355,18 @@ export default function ProjectSlideshow({
       }
       advance(direction);
     },
-    [advance, isPhotos]
+    [advance, isPhotos, resetWheelGesture]
   );
   const selectCut = useCallback((i: number) => {
+    resetWheelGesture();
     userNavRef.current = true;
     setCutIndex(i);
-  }, []);
+  }, [resetWheelGesture]);
 
   const goToRailIndex = useCallback((i: number) => {
-    if (
-      i < 0 ||
-      i >= deckRef.current.length ||
-      i === scrubIndexRef.current
-    )
-      return;
+    if (i < 0 || i >= deckRef.current.length) return;
+    resetWheelGesture();
+    if (i === scrubIndexRef.current) return;
     scrubIndexRef.current = i;
     if (autoAdvanceTimer.current) {
       clearTimeout(autoAdvanceTimer.current);
@@ -379,7 +376,7 @@ export default function ProjectSlideshow({
     userNavRef.current = false;
     setActiveIndex(i);
     setCutIndex(0);
-  }, []);
+  }, [resetWheelGesture]);
 
   // ─── Section switching (crossfade) ───
   const switchSection = useCallback(
@@ -387,11 +384,7 @@ export default function ProjectSlideshow({
       if (next === workSection || deckFading) return;
       if (next === "commercials" && commercialProjects.length === 0) return;
       clearAutoAdvance();
-      if (wheelSettleTimer.current) clearTimeout(wheelSettleTimer.current);
-      wheelGestureRef.current = null;
-      wheelActiveRef.current = false;
-      setWheelActive(false);
-      setWheelBlend(null);
+      resetWheelGesture();
       setDeckFading(true);
       window.setTimeout(() => {
         setWorkSection(next);
@@ -401,7 +394,7 @@ export default function ProjectSlideshow({
         setDeckFading(false);
       }, SECTION_FADE_MS);
     },
-    [workSection, deckFading, commercialProjects.length, clearAutoAdvance]
+    [workSection, deckFading, commercialProjects.length, clearAutoAdvance, resetWheelGesture]
   );
 
   // ─── Rail scrubbing ───
@@ -479,6 +472,7 @@ export default function ProjectSlideshow({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const nextStopIndex = (fromIndex: number, direction: number, mode: "cut" | "project") => {
       const from = stops[fromIndex];
@@ -498,18 +492,25 @@ export default function ProjectSlideshow({
       const wantsVertical = e.deltaY !== 0 &&
         Math.abs(e.deltaY) >= Math.abs(e.deltaX) * 0.6;
       const axis = wantsVertical ? "vertical" : "horizontal";
+      const now = performance.now();
+      if (wheelGestureRef.current && now - wheelGestureRef.current.lastInputAt > SCROLL_SNAP_MS) {
+        resetWheelGesture();
+      }
       if (wheelGestureRef.current?.axis === "vertical" && axis === "horizontal") return;
       if (!wheelGestureRef.current || (axis === "vertical" && wheelGestureRef.current.axis === "horizontal")) {
         const from = stops.findIndex((stop) =>
           stop.projectIndex === activeIndexRef.current && stop.cutIndex === cutIndexRef.current
         );
         if (from < 0) return;
+        if (wheelGestureRef.current) resetWheelGesture();
         wheelGestureRef.current = {
           from,
           axis,
           mode: axis === "horizontal" && isCampaign(deck[stops[from].projectIndex]) ? "cut" : "project",
           distance: 0,
           projectChanged: false,
+          lastInputAt: now,
+          snap: null,
         };
       }
       const gesture = wheelGestureRef.current;
@@ -517,11 +518,14 @@ export default function ProjectSlideshow({
       if (!delta) return;
       const rawPixels = e.deltaMode === 1 ? delta * 40 : e.deltaMode === 2 ? delta * window.innerHeight : delta;
       const pixels = Math.max(-SCROLL_PIXELS_PER_STOP, Math.min(SCROLL_PIXELS_PER_STOP, rawPixels));
-      clearAutoAdvance();
-      userNavRef.current = true;
-      locked.current = false;
-      wheelActiveRef.current = true;
-      setWheelActive(true);
+      gesture.lastInputAt = now;
+      if (gesture.snap && wheelSnapFrame.current === null &&
+        Math.abs(pixels) > SCROLL_DIRECTION_NOISE_PX && pixels * gesture.distance < 0) {
+        gesture.from = gesture.snap.settled;
+        gesture.distance = 0;
+        gesture.projectChanged = false;
+        gesture.snap = null;
+      }
       gesture.distance += pixels;
       // Carry extra distance into the next stop instead of absorbing it while
       // a poster waits for its video preview.
@@ -537,44 +541,82 @@ export default function ProjectSlideshow({
         }
         gesture.from = next;
         gesture.distance -= direction * SCROLL_PIXELS_PER_STOP;
-        scrollPositionRef.current = next;
       }
-      const direction = Math.sign(gesture.distance);
-      const target = nextStopIndex(gesture.from, direction, gesture.mode);
-      const to = target >= 0 ? target : gesture.from;
-      const progress = to === gesture.from ? 0 : Math.abs(gesture.distance) / SCROLL_PIXELS_PER_STOP;
-      setWheelBlend({ from: gesture.from, to, progress });
-      const nearest = stops[progress >= 0.5 ? to : gesture.from];
-      if (nearest) {
-        setActiveIndex(nearest.projectIndex);
-        setCutIndex(nearest.cutIndex);
+      const from = gesture.from;
+      const target = nextStopIndex(from, Math.sign(gesture.distance), gesture.mode);
+      if (target < 0) gesture.distance = 0;
+      const to = target >= 0 ? target : from;
+      const distance = Math.abs(gesture.distance);
+      const progress = distance / SCROLL_PIXELS_PER_STOP;
+      const previousSnap = gesture.snap;
+      const samePair = previousSnap?.from === from && previousSnap.to === to;
+      const commitDistance = SCROLL_PIXELS_PER_STOP * (gesture.mode === "cut" ? CUT_SCROLL_COMMIT_FRACTION : 0.5);
+      const nearThreshold = Math.abs(distance - commitDistance) <= SCROLL_DIRECTION_NOISE_PX;
+      const destination = distance >= commitDistance ? to : from;
+      const settled = samePair && nearThreshold && Math.abs(pixels) <= SCROLL_DIRECTION_NOISE_PX
+        ? previousSnap.settled
+        : destination;
+      if (previousSnap?.settled === settled) {
+        // Momentum can nudge a running snap without restarting its easing.
+        if (samePair) previousSnap.inputProgress = progress;
+        if (samePair || wheelSnapFrame.current === null) return;
       }
-      if (wheelSettleTimer.current) clearTimeout(wheelSettleTimer.current);
-      wheelSettleTimer.current = setTimeout(() => {
-        const settled = progress >= SCROLL_COMMIT_FRACTION ? to : gesture.from;
-        const stop = stops[settled];
-        if (stop) {
-          if (gesture.projectChanged || stop.projectIndex !== stops[gesture.from].projectIndex) {
-            userNavRef.current = false;
-          }
-          scrollPositionRef.current = settled;
-          setScrollPosition(settled);
-          setActiveIndex(stop.projectIndex);
-          setCutIndex(stop.cutIndex);
+
+      clearAutoAdvance();
+      userNavRef.current = true;
+      locked.current = false;
+      const nearestIndex = progress >= 0.5 ? to : from;
+      const nearest = stops[gesture.mode === "project" ? settled : nearestIndex];
+      setActiveIndex(nearest.projectIndex);
+      setCutIndex(nearest.cutIndex);
+
+      const stop = stops[settled];
+      const snapProgress = settled === from ? 0 : 1;
+      const startProgress = samePair ? previousSnap.displayedProgress : progress;
+      const snap = { from, to, settled, inputProgress: progress, displayedProgress: startProgress };
+      gesture.snap = snap;
+      if (wheelSnapFrame.current !== null) cancelAnimationFrame(wheelSnapFrame.current);
+
+      const finishSnap = () => {
+        if (gesture.projectChanged || stop.projectIndex !== stops[from].projectIndex) {
+          userNavRef.current = false;
         }
-        wheelGestureRef.current = null;
-        wheelActiveRef.current = false;
-        setWheelActive(false);
+        setActiveIndex(stop.projectIndex);
+        setCutIndex(stop.cutIndex);
+        // Retain the input distance so a slow gesture can keep moving across stops.
+        wheelSnapFrame.current = null;
         setWheelBlend(null);
-      }, SCROLL_SETTLE_MS);
+      };
+
+      const showProgress = (value: number) => {
+        snap.displayedProgress = value;
+        setWheelBlend({ from, to, progress: value });
+      };
+
+      if (reducedMotion.matches || startProgress === snapProgress) {
+        showProgress(snapProgress);
+        wheelSnapFrame.current = requestAnimationFrame(finishSnap);
+        return;
+      }
+
+      const startOffset = startProgress - progress;
+      const animateSnap = (frameTime: number) => {
+        const elapsed = Math.max(0, Math.min((frameTime - now) / SCROLL_SNAP_MS, 1));
+        const eased = elapsed * elapsed * (3 - 2 * elapsed);
+        const input = Math.max(0, Math.min(snap.inputProgress + startOffset, 1));
+        showProgress(input + (snapProgress - input) * eased);
+        wheelSnapFrame.current = requestAnimationFrame(elapsed === 1 ? finishSnap : animateSnap);
+      };
+      showProgress(startProgress);
+      wheelSnapFrame.current = requestAnimationFrame(animateSnap);
     };
 
     window.addEventListener("wheel", onWheel, { capture: true, passive: false });
     return () => {
       window.removeEventListener("wheel", onWheel, true);
-      if (wheelSettleTimer.current) clearTimeout(wheelSettleTimer.current);
+      resetWheelGesture();
     };
-  }, [mediaFilter, focusedProject, deckFading, stops, deck, clearAutoAdvance]);
+  }, [mediaFilter, focusedProject, deckFading, stops, deck, clearAutoAdvance, resetWheelGesture]);
 
   // ─── Touch: match the wheel's project/cut axes ───
   const onTouchStart = (e: React.TouchEvent) => {
@@ -598,7 +640,7 @@ export default function ProjectSlideshow({
   // ─── Keyboard ───
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isLoading || isPhotos || focusedProject) return;
+      if (isLoading || isPhotos || focusedProject || e.target instanceof HTMLInputElement) return;
       if (e.key === "ArrowDown" || e.key === "ArrowRight") {
         e.preventDefault();
         step(1, e.key === "ArrowRight" ? "horizontal" : "vertical");
@@ -627,6 +669,12 @@ export default function ProjectSlideshow({
       setFocusedProject(current);
     }
   };
+
+  const focusDesktopPassword = useCallback((input: HTMLInputElement | null) => {
+    if (input && window.matchMedia("(width > 768px) and (hover: hover) and (pointer: fine)").matches) {
+      input.focus({ preventScroll: true });
+    }
+  }, []);
 
   const handleCampaignUnlock = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -762,9 +810,7 @@ export default function ProjectSlideshow({
         {/* Custom play cursor — only over slides that open the focus view */}
         {showPlayCursor && (
           <div
-            className={`pointer-events-none fixed z-50 ${
-              currentIsCampaign ? "campaign-adaptive-chrome" : ""
-            }`}
+            className="pointer-events-none fixed z-50"
             style={{
               left: cursorPos.x,
               top: cursorPos.y,
@@ -781,7 +827,7 @@ export default function ProjectSlideshow({
 
         {/* Background slides — always rendered, shrinks when photos open */}
         <div
-          className="relative w-full transition-[opacity,color,border-color,transform] duration-scene ease-site"
+          className="relative w-full"
           style={{
             height: isPhotos ? "0" : "100dvh",
             opacity: deckFading ? 0 : 1,
@@ -909,11 +955,12 @@ export default function ProjectSlideshow({
                 <p className="mt-3 text-sm font-normal tracking-normal text-white/75">
                   Enter password to view
                 </p>
-                <div className="mt-8 flex items-center border-b border-white/55">
+                <div className="campaign-password-controls mx-auto mt-8 flex items-center border-b border-white/55 focus-within:border-white">
                   <label className="sr-only" htmlFor="campaign-password">
                     Password for {current.title}
                   </label>
                   <input
+                    ref={focusDesktopPassword}
                     id="campaign-password"
                     type="password"
                     value={passwordInput}
@@ -922,19 +969,19 @@ export default function ProjectSlideshow({
                       if (passwordError) setPasswordError(false);
                     }}
                     autoComplete="current-password"
-                    autoFocus
                     placeholder="Password"
                     aria-describedby="campaign-password-status"
-                    className="min-w-0 flex-1 bg-transparent py-3 text-base font-normal tracking-normal text-white outline-none placeholder:text-white/40"
+                    aria-invalid={passwordError || undefined}
+                    className="min-h-11 min-w-0 flex-1 bg-transparent py-2 text-base font-normal tracking-normal text-white outline-none placeholder:text-white/40"
                   />
                   <button
                     type="submit"
-                    className="group px-1 py-2 text-white/75 transition-colors hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-white"
+                    className="group grid min-h-11 min-w-11 shrink-0 place-items-center text-white/75 transition-colors hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-white"
                     aria-label="Unlock campaign"
                   >
                     <span
                       aria-hidden="true"
-                      className="grid h-8 w-8 place-items-center rounded-full border border-current text-[18px] font-normal leading-none transition-transform duration-control group-hover:translate-x-0.5"
+                      className="grid size-[var(--campaign-password-arrow-size,2rem)] place-items-center rounded-full border border-current text-[18px] font-normal leading-none transition-transform duration-control group-hover:translate-x-0.5"
                     >
                       →
                     </span>
@@ -942,13 +989,11 @@ export default function ProjectSlideshow({
                 </div>
                 <p
                   id="campaign-password-status"
-                  className={`mt-3 min-h-4 text-[11px] tracking-label transition-opacity ${
-                    passwordError ? "opacity-70" : "opacity-0"
-                  }`}
+                  className="mt-3 min-h-4 text-[11px] leading-4 tracking-label text-white/70"
                   role="status"
                   aria-live="polite"
                 >
-                  Password not recognized
+                  {passwordError && "Password not recognized"}
                 </p>
               </form>
             </div>
@@ -964,11 +1009,7 @@ export default function ProjectSlideshow({
 
           {/* Title + meta — anchored lower-left on the gradient scrim */}
           {!isPhotos && current && (
-            <div
-              className={`project-caption pointer-events-none absolute z-20 ${
-                currentIsCampaign ? "campaign-adaptive-chrome" : ""
-              }`}
-            >
+            <div className="project-caption pointer-events-none absolute z-20">
               <h1
                 className={`project-title font-normal tracking-normal ${
                   currentIsCampaign ? "campaign-chrome-primary" : "text-white/90"
@@ -1003,9 +1044,7 @@ export default function ProjectSlideshow({
               </nav>
             <div
               ref={railRef}
-              className={`project-dot-rail flex touch-none flex-col items-center ${
-                currentIsCampaign ? "campaign-adaptive-chrome" : ""
-              }`}
+              className="project-dot-rail flex touch-none flex-col items-center"
               style={{
                 cursor: railScrubbing ? "grabbing" : "grab",
               }}
@@ -1088,9 +1127,7 @@ export default function ProjectSlideshow({
 
         {/* Bottom bar — section nav (left) + index (right) */}
         <div
-          className={`section-bar fixed bottom-0 left-0 right-0 z-30 flex items-end justify-between ${
-            currentIsCampaign ? "campaign-adaptive-chrome" : ""
-          }`}
+          className="section-bar fixed bottom-0 left-0 right-0 z-30 flex items-end justify-between"
           onClick={(e) => e.stopPropagation()}
           onMouseEnter={() => setCursorOverUI(true)}
           onMouseLeave={() => setCursorOverUI(false)}

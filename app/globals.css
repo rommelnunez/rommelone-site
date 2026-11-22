@@ -2,8 +2,6 @@
 
 @theme {
   --tracking-label: 0.08em;
-  --duration-control: 200ms;
-  --duration-scene: 550ms;
   --ease-site: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -19,7 +17,6 @@
   --color-accent: #d0021b;
   --color-surface: #141414;
   --color-border: #222222;
-  --transition: 300ms;
 }
 
 .light {
@@ -32,14 +29,8 @@
   --color-border: #e0e0e0;
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
 html {
-  -webkit-text-size-adjust: 100%;
+  scrollbar-width: none;
   text-size-adjust: 100%;
 }
 
@@ -53,28 +44,15 @@ body {
   letter-spacing: normal;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-a {
-  color: var(--color-link);
-  text-decoration: none;
+@layer base {
+  a {
+    color: var(--color-link);
+    text-decoration: none;
+  }
 }
 
 .site-header {
   padding: var(--page-gutter);
-}
-
-@media (max-width: 640px), (max-height: 500px) {
-  .site-header {
-    padding: max(20px, env(safe-area-inset-top))
-      max(20px, env(safe-area-inset-right)) 20px
-      max(20px, env(safe-area-inset-left));
-  }
 }
 
 /* Focus View dialog backdrop */
@@ -143,20 +121,16 @@ html.campaign-active {
   .campaign-mobile-scrim {
     display: block;
   }
+
+  .campaign-password-controls {
+    max-width: 12rem;
+    --campaign-password-arrow-size: 1.75rem;
+  }
 }
 
 /* Hide scrollbars globally */
 ::-webkit-scrollbar {
   display: none;
-}
-
-html {
-  scrollbar-width: none;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 /* Signature ident — draws in left to right */
@@ -166,17 +140,10 @@ html {
   }
 }
 
-/* Force Mux player videos to fill container height */
+/* Default to cover unless the player sets its own fit. */
 mux-player {
   --media-object-fit: cover;
   --media-object-position: center;
-}
-
-mux-player,
-mux-player::part(video) {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
 }
 
 .project-caption { left: var(--page-gutter); right: var(--page-gutter); bottom: 96px; }
@@ -185,6 +152,11 @@ mux-player::part(video) {
 .section-bar { padding: 0 var(--page-gutter) max(24px, env(safe-area-inset-bottom)); }
 @media (max-width: 640px), (max-height: 500px) {
   :root { --page-gutter: 20px; }
+  .site-header {
+    padding: max(var(--page-gutter), env(safe-area-inset-top))
+      max(var(--page-gutter), env(safe-area-inset-right)) var(--page-gutter)
+      max(var(--page-gutter), env(safe-area-inset-left));
+  }
   .project-caption { left: max(var(--page-gutter), env(safe-area-inset-left)); right: max(var(--page-gutter), env(safe-area-inset-right)); bottom: max(96px, calc(76px + env(safe-area-inset-bottom))); }
   .section-bar { padding-left: max(var(--page-gutter), env(safe-area-inset-left)); padding-right: max(var(--page-gutter), env(safe-area-inset-right)); }
   .project-scrim { background: linear-gradient(to top, rgba(0,0,0,.82), rgba(0,0,0,.28) 28%, transparent 55%, rgba(0,0,0,.3)); }
