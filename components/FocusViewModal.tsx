@@ -12,6 +12,8 @@ import { getMuxThumbnail } from "@/lib/mux";
 import type { Project } from "@/lib/types";
 import ProgressiveImage from "./ProgressiveImage";
 import PlaceholderFrame from "./PlaceholderFrame";
+import ClientTitle from "./ClientTitle";
+import { parseTitle } from "@/lib/clients";
 
 const EDGE_PAD = 48;
 const HIDE_UI_DELAY = 3000;
@@ -417,6 +419,12 @@ export default function FocusViewModal({ project, cutIndex = 0, onClose }: Focus
             </div>
 
             <div className="text-center">
+              {parseTitle(project.title).logo ? (
+                <ClientTitle
+                  title={project.title}
+                  className="text-xs tracking-label text-white/60"
+                />
+              ) : (
               <span className="text-white/40 text-xs tracking-label">
                 <span className="font-normal text-white/60">{project.title.split(" - ")[0]}</span>
                 {project.title.includes(" - ") && (
@@ -425,6 +433,7 @@ export default function FocusViewModal({ project, cutIndex = 0, onClose }: Focus
                   </span>
                 )}
               </span>
+              )}
             </div>
 
             {showChrome ? (

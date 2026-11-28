@@ -1,6 +1,6 @@
 ---
 draft: false
-title: 'Apple – BTS: This or That?'
+title: 'Apple – Back to School: This or That?'
 description: |
   DIRECTOR / EDITOR
 project_type: commercial

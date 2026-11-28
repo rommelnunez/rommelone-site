@@ -1,4 +1,4 @@
-import Link from "next/link";
+import HomeLink from "./HomeLink";
 import Image from "next/image";
 import localFont from "next/font/local";
 
@@ -31,14 +31,14 @@ export default function Header({
       className="site-header pointer-events-none fixed top-0 left-0 right-0 z-50 flex items-center justify-between"
     >
       {/* Left — brand */}
-      <Link href="/" className="pointer-events-auto no-underline">
+      <HomeLink className="pointer-events-auto no-underline">
         <span
           className={`${wordmarkFont.className} text-2xl sm:text-3xl font-normal tracking-normal lowercase`}
           style={{ color: "var(--page-chrome-color, #ffffff)" }}
         >
           {title.toLowerCase()}
         </span>
-      </Link>
+      </HomeLink>
 
       {/* Right — icon links */}
       <nav className="pointer-events-auto flex items-center gap-6">

@@ -10,6 +10,9 @@ import PhotoDrawer from "./PhotoDrawer";
 import FocusViewModal from "./FocusViewModal";
 import ProgressiveImage from "./ProgressiveImage";
 import CampaignRack from "./CampaignRack";
+import ClientTitle from "./ClientTitle";
+import RequestAccess from "./RequestAccess";
+import { SITE_HOME_EVENT } from "./HomeLink";
 import PlaceholderFrame from "./PlaceholderFrame";
 import LoadingScreen, { type LoadingImage } from "./LoadingScreen";
 
@@ -35,6 +38,7 @@ const CUT_SCROLL_COMMIT_FRACTION = 0.05;
 const isCampaign = (p: Project) => p.videos.length > 0;
 const isCommercial = (p: Project) => p.projectType === "commercial";
 const pad = (n: number) => String(n).padStart(2, "0");
+const noop = () => {};
 
 interface ProjectSlideshowProps {
   projects: Project[];
@@ -60,9 +64,19 @@ export default function ProjectSlideshow({
   const [isLoading, setIsLoading] = useState(true);
   const finishLoading = useCallback(() => setIsLoading(false), []);
   const [deckFading, setDeckFading] = useState(false);
+  // Slide being crossfaded away when switching sections.
+  const [outgoing, setOutgoing] = useState<{
+    project: Project;
+    cutIndex: number;
+    active: boolean;
+    isProtected: boolean;
+    fading: boolean;
+  } | null>(null);
+  const outgoingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [unlockedProjects, setUnlockedProjects] = useState<string[]>([]);
   const [passwordInput, setPasswordInput] = useState("");
   const [passwordError, setPasswordError] = useState(false);
+  const [requestOpen, setRequestOpen] = useState(false);
   const locked = useRef(false);
   const touchStart = useRef({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
@@ -167,6 +181,7 @@ export default function ProjectSlideshow({
       ? matches.reduce((sum, item) => sum + item.stop!.cutIndex * item.weight, 0) / weight
       : 0;
   };
+  const dotSlots = Math.max(musicVideoProjects.length, commercialProjects.length);
   const current = deck[activeIndex];
   const currentIsCampaign = current ? isCampaign(current) : false;
   const currentIsProtected = Boolean(
@@ -238,7 +253,17 @@ export default function ProjectSlideshow({
   useEffect(() => {
     setPasswordInput("");
     setPasswordError(false);
+    setRequestOpen(false);
   }, [current?.slug]);
+
+  // Returning from the request form puts focus back in the password field.
+  const requestWasOpen = useRef(false);
+  useEffect(() => {
+    if (requestWasOpen.current && !requestOpen) {
+      document.getElementById("campaign-password")?.focus({ preventScroll: true });
+    }
+    requestWasOpen.current = requestOpen;
+  }, [requestOpen]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -379,23 +404,75 @@ export default function ProjectSlideshow({
   }, [resetWheelGesture]);
 
   // ─── Section switching (crossfade) ───
+  // The current slide stays mounted on top and fades out while the new
+  // section's first slide is already showing underneath.
+  const crossfadeToSection = useCallback(
+    (next: WorkSection) => {
+      const from = deckRef.current[activeIndexRef.current];
+      clearAutoAdvance();
+      resetWheelGesture();
+      if (outgoingTimer.current) clearTimeout(outgoingTimer.current);
+      if (from && !isPhotos) {
+        const wasProtected = Boolean(from.accessPassword && !unlockedProjects.includes(from.slug));
+        setOutgoing({
+          project: from,
+          cutIndex: cutIndexRef.current,
+          active: !isLoading && !railScrubbing && !wasProtected,
+          isProtected: wasProtected,
+          fading: false,
+        });
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            setOutgoing((o) => (o ? { ...o, fading: true } : o))
+          )
+        );
+      }
+      setDeckFading(true);
+      setWorkSection(next);
+      setActiveIndex(0);
+      setCutIndex(0);
+      userNavRef.current = false;
+      locked.current = false;
+      outgoingTimer.current = setTimeout(() => {
+        setOutgoing(null);
+        setDeckFading(false);
+      }, SECTION_FADE_MS + 60);
+    },
+    [clearAutoAdvance, resetWheelGesture, isPhotos, isLoading, railScrubbing, unlockedProjects]
+  );
+
+  useEffect(() => () => {
+    if (outgoingTimer.current) clearTimeout(outgoingTimer.current);
+  }, []);
+
   const switchSection = useCallback(
     (next: WorkSection) => {
       if (next === workSection || deckFading) return;
       if (next === "commercials" && commercialProjects.length === 0) return;
+      crossfadeToSection(next);
+    },
+    [workSection, deckFading, commercialProjects.length, crossfadeToSection]
+  );
+
+  // ─── Brand link: back to the first music video ───
+  useEffect(() => {
+    const goHome = () => {
       clearAutoAdvance();
       resetWheelGesture();
-      setDeckFading(true);
-      window.setTimeout(() => {
-        setWorkSection(next);
+      setFocusedProject(null);
+      setMediaFilter("film");
+      userNavRef.current = false;
+      locked.current = false;
+      if (workSection === "music-videos") {
         setActiveIndex(0);
         setCutIndex(0);
-        userNavRef.current = false;
-        setDeckFading(false);
-      }, SECTION_FADE_MS);
-    },
-    [workSection, deckFading, commercialProjects.length, clearAutoAdvance, resetWheelGesture]
-  );
+        return;
+      }
+      crossfadeToSection("music-videos");
+    };
+    window.addEventListener(SITE_HOME_EVENT, goHome);
+    return () => window.removeEventListener(SITE_HOME_EVENT, goHome);
+  }, [workSection, clearAutoAdvance, resetWheelGesture, crossfadeToSection]);
 
   // ─── Rail scrubbing ───
   const getRailIndexFromClientY = useCallback((clientY: number) => {
@@ -670,12 +747,6 @@ export default function ProjectSlideshow({
     }
   };
 
-  const focusDesktopPassword = useCallback((input: HTMLInputElement | null) => {
-    if (input && window.matchMedia("(width > 768px) and (hover: hover) and (pointer: fine)").matches) {
-      input.focus({ preventScroll: true });
-    }
-  }, []);
-
   const handleCampaignUnlock = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!current?.accessPassword) return;
@@ -744,8 +815,129 @@ export default function ProjectSlideshow({
     return images.slice(0, 4);
   }, [activeIndex, deck, focusedProject]);
 
-  const role =
-    current?.description?.replace(/<[^>]*>/g, "").trim().split("\n")[0] || "";
+  const renderSlide = (
+    project: Project,
+    opts: {
+      opacity: number;
+      zIndex: number;
+      transition: string;
+      interactive: boolean;
+      rackActive: boolean;
+      cutPosition: number;
+      showVideo: boolean;
+      priority: boolean;
+      onPlaybackStarted: () => void;
+    }
+  ) => {
+    if (isCampaign(project)) {
+      return (
+        <div
+          key={project.slug}
+          className="absolute inset-0"
+          style={{
+            opacity: opts.opacity,
+            transition: opts.transition,
+            zIndex: opts.zIndex,
+            pointerEvents: opts.interactive ? "auto" : "none",
+          }}
+        >
+          <CampaignRack
+            project={project}
+            cutIndex={Math.round(opts.cutPosition)}
+            cutPosition={opts.cutPosition}
+            isActive={opts.rackActive}
+            onCutSelect={selectCut}
+            onActiveCutClick={() => {
+              if (currentIsProtected) return;
+              setFocusedCutIndex(cutIndex);
+              setFocusedProject(project);
+            }}
+            onUIHover={setCursorOverUI}
+          />
+        </div>
+      );
+    }
+
+    const thumb = getThumbnail(project);
+    if (!thumb && !project.placeholder) return null;
+    return (
+      <div
+        key={project.slug}
+        className="absolute inset-0"
+        style={{ opacity: opts.opacity, transition: opts.transition, zIndex: opts.zIndex }}
+      >
+        {thumb ? (
+          <ProgressiveImage
+            src={thumb}
+            alt={project.title}
+            fill
+            className="object-cover"
+            sizes="100vw"
+            priority={opts.priority}
+            revealClassName="duration-scene ease-site"
+          />
+        ) : (
+          <PlaceholderFrame
+            label="16:9 · placeholder"
+            sublabel="Add a Mux playback ID to replace"
+            hueSeed={project.slug.length}
+          />
+        )}
+        {opts.showVideo && (
+          <SlideVideoPreview
+            playbackId={project.muxPlaybackId!}
+            startTime={AUTOPLAY_START_SECONDS}
+            onPlaybackStarted={opts.onPlaybackStarted}
+          />
+        )}
+        <div className="project-scrim pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30" />
+      </div>
+    );
+  };
+
+  const renderCaption = (
+    project: Project,
+    opts: { opacity: number; raised: boolean }
+  ) => {
+    const campaign = isCampaign(project);
+    const projectRole = roleOf(project);
+    return (
+      <div
+        key={`caption-${project.slug}`}
+        className={`project-caption pointer-events-none absolute ${opts.raised ? "z-30" : "z-20"}`}
+        style={{
+          opacity: opts.opacity,
+          transition: `opacity ${SECTION_FADE_MS}ms var(--motion-ease)`,
+        }}
+      >
+        <h1
+          className={`project-title font-normal tracking-normal ${
+            campaign ? "campaign-chrome-primary" : "text-white/90"
+          }`}
+          style={{
+            maxWidth: "min(80vw, 400px)",
+            textShadow: campaign
+              ? "var(--campaign-text-shadow)"
+              : "0 1px 30px rgba(0,0,0,0.4)",
+          }}
+        >
+          <ClientTitle title={project.title} />
+        </h1>
+        <div
+          className={`project-meta mt-[2.5px] flex items-center gap-3 tracking-normal ${
+            campaign ? "campaign-chrome-muted" : "text-white/50"
+          }`}
+        >
+          {projectRole && <span>{formatRole(projectRole)}</span>}
+          {projectRole && project.year && <span className="opacity-40">·</span>}
+          {project.year && <span>{project.year}</span>}
+        </div>
+      </div>
+    );
+  };
+
+  const roleOf = (project: Project) =>
+    project.description?.replace(/<[^>]*>/g, "").trim().split("\n")[0] || "";
   const showPlayCursor =
     !isPhotos &&
     !currentIsProtected &&
@@ -830,103 +1022,75 @@ export default function ProjectSlideshow({
           className="relative w-full"
           style={{
             height: isPhotos ? "0" : "100dvh",
-            opacity: deckFading ? 0 : 1,
-            transition: `opacity ${SECTION_FADE_MS}ms var(--motion-ease), height var(--motion-scene) var(--motion-ease)`,
+            transition: "height var(--motion-scene) var(--motion-ease)",
           }}
         >
-          {deck.map((project, i) => {
-            const isActive = i === activeIndex;
-            const isNearby = projectOpacity(i) > 0 || Math.abs(i - activeIndex) <= 1;
-            if (!isNearby) return null;
+          {[
+            ...deck.map((project, i) => {
+              const isActive = i === activeIndex;
+              const isNearby = projectOpacity(i) > 0 || Math.abs(i - activeIndex) <= 1;
+              if (!isNearby || project.slug === outgoing?.project.slug) return null;
+              return renderSlide(project, {
+                opacity: layerOpacity(i),
+                zIndex: i > lowerVisibleProjectIndex ? 2 : 1,
+                transition: wheelActive ? "none" : "opacity var(--motion-scene) var(--motion-ease)",
+                interactive: isActive && !wheelActive,
+                rackActive:
+                  isActive &&
+                  !isLoading &&
+                  !wheelActive &&
+                  !isPhotos &&
+                  !railScrubbing &&
+                  !currentIsProtected,
+                cutPosition: cutPositionFor(i),
+                showVideo: Boolean(
+                  AUTOPLAY_PREVIEW &&
+                    isActive &&
+                    !isLoading &&
+                    !wheelActive &&
+                    project.muxPlaybackId &&
+                    !isPhotos &&
+                    !railScrubbing
+                ),
+                priority: i <= 1,
+                onPlaybackStarted: scheduleAutoAdvance,
+              });
+            }),
+            // The slide being left behind stays mounted (video still playing)
+            // and fades out over the incoming section.
+            outgoing &&
+              renderSlide(outgoing.project, {
+                opacity: outgoing.fading ? 0 : 1,
+                zIndex: 3,
+                transition: `opacity ${SECTION_FADE_MS}ms var(--motion-ease)`,
+                interactive: false,
+                rackActive: outgoing.active,
+                cutPosition: outgoing.cutIndex,
+                showVideo: outgoing.active && Boolean(outgoing.project.muxPlaybackId),
+                priority: true,
+                onPlaybackStarted: noop,
+              }),
+          ]}
 
-            if (isCampaign(project)) {
-              return (
-                <div
-                  key={project.slug}
-                  className="absolute inset-0"
-                  style={{
-                    opacity: layerOpacity(i),
-                    transition: wheelActive ? "none" : "opacity var(--motion-scene) var(--motion-ease)",
-                    zIndex: i > lowerVisibleProjectIndex ? 2 : 1,
-                    pointerEvents: isActive && !wheelActive ? "auto" : "none",
-                  }}
-                >
-                  <CampaignRack
-                    project={project}
-                    cutIndex={Math.round(cutPositionFor(i))}
-                    cutPosition={cutPositionFor(i)}
-                    isActive={
-                      isActive &&
-                      !isLoading &&
-                      !wheelActive &&
-                      !isPhotos &&
-                      !railScrubbing &&
-                      !currentIsProtected
-                    }
-                    onCutSelect={selectCut}
-                    onActiveCutClick={() => {
-                      if (currentIsProtected) return;
-                      setFocusedCutIndex(cutIndex);
-                      setFocusedProject(project);
-                    }}
-                    onUIHover={setCursorOverUI}
-                  />
-                </div>
-              );
-            }
+          {/* Blur from a private campaign that is being crossfaded away */}
+          {outgoing?.isProtected && (
+            <div
+              className="pointer-events-none absolute inset-0 z-[25] bg-black/20 backdrop-blur-[34px] backdrop-saturate-50"
+              style={{
+                opacity: outgoing.fading ? 0 : 1,
+                transition: `opacity ${SECTION_FADE_MS}ms var(--motion-ease)`,
+              }}
+            />
+          )}
 
-            const thumb = getThumbnail(project);
-            if (!thumb && !project.placeholder) return null;
-            const showVideo =
-              AUTOPLAY_PREVIEW &&
-              isActive &&
-              !isLoading &&
-              !wheelActive &&
-              project.muxPlaybackId &&
-              !isPhotos &&
-              !railScrubbing;
-
-            return (
-              <div
-                key={project.slug}
-                className="absolute inset-0"
-                style={{
-                  opacity: layerOpacity(i),
-                  transition: wheelActive ? "none" : "opacity var(--motion-scene) var(--motion-ease)",
-                  zIndex: i > lowerVisibleProjectIndex ? 2 : 1,
-                }}
-              >
-                {thumb ? (
-                  <ProgressiveImage
-                    src={thumb}
-                    alt={project.title}
-                    fill
-                    className="object-cover"
-                    sizes="100vw"
-                    priority={i <= 1}
-                    revealClassName="duration-scene ease-site"
-                  />
-                ) : (
-                  <PlaceholderFrame
-                    label="16:9 · placeholder"
-                    sublabel="Add a Mux playback ID to replace"
-                    hueSeed={project.slug.length}
-                  />
-                )}
-                {showVideo && (
-                  <SlideVideoPreview
-                    playbackId={project.muxPlaybackId!}
-                    startTime={AUTOPLAY_START_SECONDS}
-                    onPlaybackStarted={scheduleAutoAdvance}
-                  />
-                )}
-                <div className="project-scrim pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30" />
-              </div>
-            );
-          })}
-
-          {!isPhotos && currentIsCampaign && (
-            <div className="campaign-mobile-scrim project-scrim pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/60 via-transparent to-black/30" />
+          {!isPhotos && (
+            <div
+              className="campaign-mobile-scrim project-scrim pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/60 via-transparent to-black/30"
+              style={{
+                opacity: currentIsCampaign ? 1 : 0,
+                transition: `opacity ${SECTION_FADE_MS}ms var(--motion-ease)`,
+              }}
+            />
           )}
 
           {!isPhotos && current && currentIsProtected && (
@@ -939,28 +1103,25 @@ export default function ProjectSlideshow({
               aria-modal="true"
               aria-labelledby="campaign-password-title"
             >
+              <div className="w-full max-w-sm text-center text-white">
+              <h2
+                id="campaign-password-title"
+                className="text-sm font-normal tracking-normal text-white/55"
+              >
+                Private campaign
+              </h2>
+              <div className="access-panels mt-6">
               <form
-                className="w-full max-w-sm text-center text-white"
+                className="access-panel"
+                data-hidden={requestOpen}
+                inert={requestOpen}
                 onSubmit={handleCampaignUnlock}
               >
-                <p className="text-[10px] uppercase tracking-label text-white/55">
-                  Private campaign
-                </p>
-                <h2
-                  id="campaign-password-title"
-                  className="mt-4 text-[clamp(1.55rem,3.5vw,2.4rem)] font-normal leading-none tracking-normal"
-                >
-                  {current.title.split(" – ")[0]}
-                </h2>
-                <p className="mt-3 text-sm font-normal tracking-normal text-white/75">
-                  Enter password to view
-                </p>
-                <div className="campaign-password-controls mx-auto mt-8 flex items-center border-b border-white/55 focus-within:border-white">
+                <div className="campaign-password-controls mx-auto flex items-center border-b border-white/55 focus-within:border-white">
                   <label className="sr-only" htmlFor="campaign-password">
                     Password for {current.title}
                   </label>
                   <input
-                    ref={focusDesktopPassword}
                     id="campaign-password"
                     type="password"
                     value={passwordInput}
@@ -972,7 +1133,7 @@ export default function ProjectSlideshow({
                     placeholder="Password"
                     aria-describedby="campaign-password-status"
                     aria-invalid={passwordError || undefined}
-                    className="min-h-11 min-w-0 flex-1 bg-transparent py-2 text-base font-normal tracking-normal text-white outline-none placeholder:text-white/40"
+                    className="min-h-11 min-w-0 flex-1 bg-transparent py-2 text-base font-normal tracking-normal text-white outline-none placeholder:text-white/40 md:text-sm"
                   />
                   <button
                     type="submit"
@@ -981,7 +1142,7 @@ export default function ProjectSlideshow({
                   >
                     <span
                       aria-hidden="true"
-                      className="grid size-[var(--campaign-password-arrow-size,2rem)] place-items-center rounded-full border border-current text-[18px] font-normal leading-none transition-transform duration-control group-hover:translate-x-0.5"
+                      className="block text-[18px] font-normal leading-none transition-transform duration-control group-hover:translate-x-0.5"
                     >
                       →
                     </span>
@@ -989,13 +1150,25 @@ export default function ProjectSlideshow({
                 </div>
                 <p
                   id="campaign-password-status"
-                  className="mt-3 min-h-4 text-[11px] leading-4 tracking-label text-white/70"
+                  className="mt-3 min-h-5 text-sm leading-5 tracking-normal text-white/70"
                   role="status"
                   aria-live="polite"
                 >
                   {passwordError && "Password not recognized"}
                 </p>
               </form>
+              <RequestAccess key={current.slug} slug={current.slug} open={requestOpen} />
+              </div>
+              <button
+                type="button"
+                onClick={() => setRequestOpen((open) => !open)}
+                className="mt-2 min-h-11 cursor-pointer text-sm tracking-normal text-white/55 transition-colors hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-white"
+              >
+                <span key={String(requestOpen)} className="access-toggle-label">
+                  {requestOpen ? "Have a password?" : "Request access"}
+                </span>
+              </button>
+              </div>
             </div>
           )}
 
@@ -1007,33 +1180,20 @@ export default function ProjectSlideshow({
             />
           )}
 
-          {/* Title + meta — anchored lower-left on the gradient scrim */}
-          {!isPhotos && current && (
-            <div className="project-caption pointer-events-none absolute z-20">
-              <h1
-                className={`project-title font-normal tracking-normal ${
-                  currentIsCampaign ? "campaign-chrome-primary" : "text-white/90"
-                }`}
-                style={{
-                  maxWidth: "min(80vw, 400px)",
-                  textShadow: currentIsCampaign
-                    ? "var(--campaign-text-shadow)"
-                    : "0 1px 30px rgba(0,0,0,0.4)",
-                }}
-              >
-                {current.title}
-              </h1>
-              <div
-                className={`project-meta mt-2.5 flex items-center gap-3 tracking-normal ${
-                  currentIsCampaign ? "campaign-chrome-muted" : "text-white/50"
-                }`}
-              >
-                {role && <span>{formatRole(role)}</span>}
-                {role && current.year && <span className="opacity-40">·</span>}
-                {current.year && <span>{current.year}</span>}
-              </div>
-            </div>
-          )}
+          {/* Title + meta — the outgoing caption crossfades with the incoming one */}
+          {!isPhotos && [
+            current &&
+              renderCaption(current, {
+                opacity: outgoing ? (outgoing.fading ? 1 : 0) : 1,
+                raised: currentIsProtected,
+              }),
+            outgoing &&
+              outgoing.project.slug !== current?.slug &&
+              renderCaption(outgoing.project, {
+                opacity: outgoing.fading ? 0 : 1,
+                raised: outgoing.isProtected,
+              }),
+          ]}
 
           {/* Dot navigation rail */}
           {!isPhotos && (
@@ -1070,41 +1230,53 @@ export default function ProjectSlideshow({
                 e.stopPropagation();
               }}
             >
-              {deck.map((project, i) => (
-                <button
-                  key={i}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (railClickSuppressedRef.current) return;
-                    goToRailIndex(i);
-                  }}
-                  className="grid shrink-0 place-items-center"
-                  style={{
-                    width: DOT_HIT_SIZE,
-                    height: `min(${DOT_HIT_SIZE}px, calc((100dvh - 220px) / ${Math.max(1, deck.length)}))`,
-                  }}
-                  aria-label={`Go to project ${i + 1}${isCampaign(project) ? ` (campaign, ${project.videos.length} cuts)` : ""}`}
-                >
-                  <span
-                    className="block rounded-full transition-[background-color,opacity,transform] duration-control ease-site"
-                    style={{
-                      width: i === activeIndex ? 7 : 5,
-                      height: i === activeIndex ? 7 : 5,
-                      background:
-                        i === activeIndex
-                          ? currentIsCampaign
-                            ? "var(--campaign-dot-active)"
-                            : "rgba(255,255,255,0.95)"
-                          : currentIsCampaign
-                            ? "var(--campaign-dot-idle)"
-                            : "rgba(255,255,255,0.34)",
-                      opacity: i === activeIndex ? 1 : 0.82,
-                      transform: `scale(${getDotScale(i)})`,
-                      transformOrigin: "center",
+              {/* A fixed set of slots: dots beyond the current deck collapse,
+                  so the rail glides to its new length when sections switch. */}
+              {Array.from({ length: dotSlots }, (_, i) => {
+                const project = deck[i];
+                const present = Boolean(project);
+                return (
+                  <button
+                    key={i}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (railClickSuppressedRef.current || !present) return;
+                      goToRailIndex(i);
                     }}
-                  />
-                </button>
-              ))}
+                    disabled={!present}
+                    aria-hidden={!present || undefined}
+                    tabIndex={present ? undefined : -1}
+                    className="grid shrink-0 place-items-center overflow-hidden"
+                    style={{
+                      width: DOT_HIT_SIZE,
+                      height: present
+                        ? `min(${DOT_HIT_SIZE}px, calc((100dvh - 220px) / ${Math.max(1, deck.length)}))`
+                        : 0,
+                      opacity: present ? 1 : 0,
+                      pointerEvents: present ? undefined : "none",
+                      transition: `height ${SECTION_FADE_MS}ms var(--motion-ease), opacity ${SECTION_FADE_MS}ms var(--motion-ease)`,
+                    }}
+                    aria-label={
+                      project
+                        ? `Go to project ${i + 1}${isCampaign(project) ? ` (campaign, ${project.videos.length} cuts)` : ""}`
+                        : undefined
+                    }
+                  >
+                    <span
+                      className="block rounded-full ease-site"
+                      style={{
+                        width: i === activeIndex ? 7 : 5,
+                        height: i === activeIndex ? 7 : 5,
+                        background: i === activeIndex ? "var(--campaign-dot-active)" : "var(--campaign-dot-idle)",
+                        opacity: i === activeIndex ? 1 : 0.82,
+                        transform: `scale(${getDotScale(i)})`,
+                        transformOrigin: "center",
+                        transition: `background-color ${SECTION_FADE_MS}ms var(--motion-ease), opacity var(--motion-control), transform var(--motion-control), width var(--motion-control), height var(--motion-control)`,
+                      }}
+                    />
+                  </button>
+                );
+              })}
             </div>
             </aside>
           )}

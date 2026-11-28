@@ -29,4 +29,4 @@ These links open the local hot reload site. Film projects select their slide; ph
 | Black Hibiscus - INFATUATION | [#black-hibiscus-infatuation](http://localhost:3000/#black-hibiscus-infatuation) |
 | Black Hibiscus - YOU, ME AND HER | [#black-hibiscus-you-me-and-her](http://localhost:3000/#black-hibiscus-you-me-and-her) |
 | Mark Ambor - Hair Toss, Arms Crossed | [#mark-ambor-hair-toss-arms-crossed](http://localhost:3000/#mark-ambor-hair-toss-arms-crossed) |
-| Apple – BTS: This or That? | [#apple](http://localhost:3000/#apple) |
+| Apple – Back to School: This or That? | [#apple](http://localhost:3000/#apple) |
