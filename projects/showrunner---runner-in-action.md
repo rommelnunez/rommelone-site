@@ -19,4 +19,5 @@ videos:
   - mux_playback_id: B1nnHCeFAdlr2HBkMFZCTfE02l3boSO5eDRytL5zkoDs
     aspect: 9x16
     label: Ramy
+    poster: /uploads/showrunner-runner-in-action-ramy.jpg
 ---
