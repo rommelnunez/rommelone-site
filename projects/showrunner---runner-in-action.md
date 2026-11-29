@@ -12,10 +12,12 @@ videos:
     aspect: 9x16
     label: Brooke
     poster: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/showrunner-runner-in-action-brooke.jpg
+    hidden: true
   - mux_playback_id: 9a9G1LzBNwnjg7fBVhwDHbYkK8omLNtXYilKc5PLvDs
     aspect: 9x16
     label: Claire
     poster: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/showrunner-runner-in-action-claire.jpg
+    hidden: true
   - mux_playback_id: B1nnHCeFAdlr2HBkMFZCTfE02l3boSO5eDRytL5zkoDs
     aspect: 9x16
     label: Ramy

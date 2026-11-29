@@ -119,6 +119,12 @@ export default defineConfig({
                 label: "Poster Still",
                 description: "Optional custom still shown before this cut begins playing.",
               },
+              {
+                type: "boolean",
+                name: "hidden",
+                label: "Hidden",
+                description: "Keep this cut saved but don't show it on the site.",
+              },
             ],
           },
           {

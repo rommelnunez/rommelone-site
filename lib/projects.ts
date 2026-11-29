@@ -20,7 +20,8 @@ function parseProject(filePath: string): Project | null {
     accessPassword: data.access_password || undefined,
     muxPlaybackId: data.mux_playback_id || null,
     videos: (data.videos || [])
-      .filter((v: { mux_playback_id?: string; label?: string } | null) => v)
+      // `hidden: true` keeps a cut in the file but off the site.
+      .filter((v: { mux_playback_id?: string; label?: string; hidden?: boolean } | null) => v && !v.hidden)
       .map((v: {
         mux_playback_id?: string;
         aspect?: string;
