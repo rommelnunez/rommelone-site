@@ -7,13 +7,13 @@ mux_playback_id: VEWamH6jcGdfLPp00lk00AGEILnc3bAAqUmAO9XiVwIC00
 project_type: music-video
 year: 2024
 images:
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/Untitled_1.1.2.jpg
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/Untitled_1.2.1.jpg
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/Untitled_1.2.2.jpg
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/Untitled_1.2.3.jpg
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/Untitled_1.2.4.jpg
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/Untitled_1.2.5.jpg
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/Untitled_1.2.6.jpg
+  - src: /uploads/Untitled_1.1.2.jpg
+  - src: /uploads/Untitled_1.2.1.jpg
+  - src: /uploads/Untitled_1.2.2.jpg
+  - src: /uploads/Untitled_1.2.3.jpg
+  - src: /uploads/Untitled_1.2.4.jpg
+  - src: /uploads/Untitled_1.2.5.jpg
+  - src: /uploads/Untitled_1.2.6.jpg
 date: 2024-07-31T17:30:54.310Z
 position: 3
 ---

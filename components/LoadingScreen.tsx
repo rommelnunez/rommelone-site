@@ -89,7 +89,7 @@ export default function LoadingScreen({ imageSrcs, ready, onComplete }: LoadingS
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/sig_black.PNG"
+        src="/uploads/sig_black.png"
         alt=""
         className="relative w-28 h-auto select-none invert sm:w-32"
         draggable={false}

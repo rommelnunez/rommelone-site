@@ -7,12 +7,12 @@ mux_playback_id: 4WE6ls3kz2pQ3ivpUyekJAHiiLmSwF013dAVpXYsYoNw
 project_type: music-video
 year: 2024
 images:
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/stilldwmy_1.1.5.png
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/stilldwmy_1.1.6.png
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/stilldwmy_1.1.1.png
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/stilldwmy_1.1.7.png
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/stilldwmy_1.1.3.png
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/stilldwmy_1.1.2.png
+  - src: /uploads/stilldwmy_1.1.5.jpg
+  - src: /uploads/stilldwmy_1.1.6.jpg
+  - src: /uploads/stilldwmy_1.1.1.jpg
+  - src: /uploads/stilldwmy_1.1.7.jpg
+  - src: /uploads/stilldwmy_1.1.3.jpg
+  - src: /uploads/stilldwmy_1.1.2.jpg
 date: 2024-09-08T04:45:49.408Z
 position: 4
 ---

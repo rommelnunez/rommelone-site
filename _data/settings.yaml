@@ -18,8 +18,8 @@ metadata:
   site_email: rommelnunezg@gmail.com
   site_social_url: 'https://instagram.com/its.rommel'
   site_imdb_url: 'https://www.imdb.com/name/nm18613166/'
-  site_icon_svg: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/favicon.svg
-  site_icon_png: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/sig_black.PNG
+  site_icon_svg: /favicon.svg
+  site_icon_png: /uploads/sig_black.png
   site_ga4_id: ''
   seo:
     site_title: ROMMEL

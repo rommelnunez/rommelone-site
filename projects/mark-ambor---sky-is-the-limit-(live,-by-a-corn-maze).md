@@ -7,7 +7,7 @@ mux_playback_id: NkYTBUK3WAu6Ic2QFc6TxSVDGbA3orZhvlOGlP00uZSw
 project_type: live-session
 year: 2023
 images:
-  - src: https://lkcg0hfyci0wodry.public.blob.vercel-storage.com/uploads/thumb.jpg
+  - src: /uploads/thumb.jpg
 date: 2024-07-31T20:37:34.080Z
 position: 14
 ---
