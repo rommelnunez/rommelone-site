@@ -3,8 +3,11 @@ draft: false
 title: Showrunner - Runner In Action
 description: |
   DIRECTOR / EDITOR
+mux_playback_id: ekFgZKuQuotKHv9P2SVIeJa8vo402T7dPQfmymzPch900
 project_type: commercial
 year: 2026
+images:
+  - src: /uploads/showrunner-runner-in-action-ramy.jpg
 position: 0.2
 date: 2026-07-29T22:20:25.000Z
 videos:
@@ -18,6 +21,6 @@ videos:
     hidden: true
   - mux_playback_id: B1nnHCeFAdlr2HBkMFZCTfE02l3boSO5eDRytL5zkoDs
     aspect: 9x16
-    label: Ramy
-    poster: /uploads/showrunner-runner-in-action-ramy.jpg
+    label: Ramy (vertical)
+    hidden: true
 ---
