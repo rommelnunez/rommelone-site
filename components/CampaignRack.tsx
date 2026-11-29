@@ -77,9 +77,6 @@ export default function CampaignRack({
                 transition: isActive ? `transform var(--motion-scene) ${RACK_EASE}, opacity var(--motion-scene) ${RACK_EASE}` : "none",
                 cursor: isCurrent ? "none" : "pointer",
                 zIndex: isCurrent ? 2 : 1,
-                boxShadow: isCurrent
-                  ? "0 30px 80px rgba(0,0,0,0.55)"
-                  : "0 20px 50px rgba(0,0,0,0.35)",
                 backgroundColor: "#080808",
               }}
             >
