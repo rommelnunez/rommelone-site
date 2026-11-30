@@ -51,7 +51,10 @@ export default function FocusViewModal({ project, cutIndex = 0, onClose }: Focus
   const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState(0);
   const [playing, setPlaying] = useState(!isVideo && videoLike);
-  const [muted, setMuted] = useState(true);
+  // Sound on by default — the modal opens from a click, so browsers allow
+  // unmuted autoplay. If one blocks it, autoPlay="any" falls back to muted
+  // and the tick loop below syncs this state.
+  const [muted, setMuted] = useState(false);
   const [uiVisible, setUiVisible] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -182,6 +185,7 @@ export default function FocusViewModal({ project, cutIndex = 0, onClose }: Focus
         setProgress(vid.currentTime / vid.duration);
         setPlaying(!vid.paused);
       }
+      if (vid) setMuted(vid.muted);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -254,7 +258,7 @@ export default function FocusViewModal({ project, cutIndex = 0, onClose }: Focus
               ref={playerRef}
               playbackId={playbackId!}
               poster={cut?.poster}
-              autoPlay="muted"
+              autoPlay="any"
               muted={muted}
               streamType="on-demand"
               onPlay={() => setPlaying(true)}
