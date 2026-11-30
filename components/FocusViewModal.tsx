@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
-
-const MuxPlayer = dynamic(() => import("@mux/mux-player-react"), {
-  ssr: false,
-});
+// Static import (not next/dynamic) so the player mounts synchronously when
+// the modal opens inside a click — see the unlock effect below.
+import MuxPlayer from "@mux/mux-player-react";
 import FocusViewCarousel, { buildCarouselItems } from "./FocusViewCarousel";
 import { getMuxThumbnail } from "@/lib/mux";
 import type { Project } from "@/lib/types";
@@ -148,6 +146,20 @@ export default function FocusViewModal({ project, cutIndex = 0, onClose }: Focus
     if (!el) return null;
     return (el as any).media?.nativeEl || el.querySelector?.("video") || null;
   };
+
+  // Safari only allows sound if play() runs inside the user's click. The
+  // slideshow opens this modal with flushSync, so this layout effect still
+  // runs within that click: starting the video unmuted here unlocks sound
+  // for the element. Outside a click it just rejects, and autoPlay="any"
+  // falls back to muted.
+  useLayoutEffect(() => {
+    if (!showingVideo) return;
+    const vid = getVideo();
+    if (!vid) return;
+    vid.muted = false;
+    vid.play()?.catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const togglePlay = () => {
     const vid = getVideo();

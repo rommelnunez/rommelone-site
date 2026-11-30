@@ -3,6 +3,7 @@
 import { formatRole } from "@/lib/format-role";
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import type { FormEvent } from "react";
+import { flushSync } from "react-dom";
 import type { Project } from "@/lib/types";
 import { getMuxThumbnail } from "@/lib/mux";
 import SlideVideoPreview from "./SlideVideoPreview";
@@ -742,8 +743,12 @@ export default function ProjectSlideshow({
   const handleSlideClick = () => {
     if (isPhotos) return;
     if (current) {
-      setFocusedCutIndex(0);
-      setFocusedProject(current);
+      // Render the modal inside the click so its video can start with sound
+      // (Safari blocks unmuted playback that starts after the gesture).
+      flushSync(() => {
+        setFocusedCutIndex(0);
+        setFocusedProject(current);
+      });
     }
   };
 
@@ -849,8 +854,10 @@ export default function ProjectSlideshow({
             onCutSelect={selectCut}
             onActiveCutClick={() => {
               if (currentIsProtected) return;
-              setFocusedCutIndex(cutIndex);
-              setFocusedProject(project);
+              flushSync(() => {
+                setFocusedCutIndex(cutIndex);
+                setFocusedProject(project);
+              });
             }}
             onUIHover={setCursorOverUI}
           />
