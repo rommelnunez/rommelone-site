@@ -9,6 +9,7 @@ const siteFont = localFont({
 });
 import ThemeProvider from "@/components/ThemeProvider";
 import Header from "@/components/Header";
+import ContentReloader from "@/components/ContentReloader";
 import { getSettings } from "@/lib/settings";
 import { getAllProjects } from "@/lib/projects";
 import "./globals.css";
@@ -82,6 +83,7 @@ export default function RootLayout({
             socialTitle={settings.i18n.site_social_title}
           />
           <main>{children}</main>
+          {process.env.NODE_ENV === "development" && <ContentReloader />}
         </ThemeProvider>
       </body>
     </html>
