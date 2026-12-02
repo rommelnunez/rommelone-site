@@ -257,3 +257,91 @@ mux-player {
 @media (max-width: 640px) {
   .project-navigation { top: max(90px, calc(50% - 290px)); transform: none; }
 }
+
+/* ─── About: sits below the slideshow; the page scrolls down to it ─── */
+.project-navigation { position: fixed; }
+
+.about-section {
+  min-height: 100dvh;
+  background: #ffffff;
+  color: #101010;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 4fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "heading text"
+    "photo text";
+  column-gap: 48px;
+  align-content: start;
+  /* Right padding clears the fixed section nav. */
+  padding: 160px calc(var(--page-gutter) + 140px) 140px var(--page-gutter);
+}
+.about-heading {
+  grid-area: heading;
+  color: #777777;
+  font-size: clamp(20px, 2.2vw, 32px);
+  line-height: 1.0375;
+}
+.about-text {
+  grid-area: text;
+  columns: 2;
+  column-gap: 48px;
+  font-size: clamp(16px, 1.25vw, 20px);
+  line-height: 1.45;
+}
+.about-text p { margin: 0 0 1em; }
+.about-text p:last-child { margin-bottom: 0; }
+/* Desktop: the photo sits in the label column, under "Biography". */
+.about-photo {
+  grid-area: photo;
+  margin-top: clamp(24px, 2.2vw, 40px);
+}
+@media (max-width: 768px) {
+  .about-section {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-template-areas: "heading" "text" "photo";
+    row-gap: 28px;
+    padding: 120px max(var(--page-gutter), env(safe-area-inset-right))
+      max(96px, calc(48px + env(safe-area-inset-bottom)))
+      max(var(--page-gutter), env(safe-area-inset-left));
+  }
+  .about-text { columns: 1; }
+  .about-photo { margin-top: 0; }
+}
+
+/* Dark chrome over the white About page, on every screen size. */
+html.about-active {
+  --page-chrome-color: #101010;
+  --page-chrome-icon-filter: invert(1);
+  --campaign-chrome-primary: rgba(16, 16, 16, 0.9);
+  --campaign-chrome-muted: rgba(16, 16, 16, 0.5);
+  --campaign-chrome-inactive: rgba(16, 16, 16, 0.35);
+  --campaign-chrome-hover: rgba(16, 16, 16, 0.7);
+  --campaign-dot-active: rgba(16, 16, 16, 0.9);
+  --campaign-dot-idle: rgba(16, 16, 16, 0.28);
+  --campaign-text-shadow: none;
+}
+
+/* Text scrolls under a white header band instead of through the wordmark. */
+.site-header { transition: background-color var(--motion-scene) var(--motion-ease); }
+html.about-active .site-header { background-color: #ffffff; }
+
+/* Phones: the section tabs sit in a row inside that band. */
+@media (max-width: 640px) {
+  html.about-active .project-navigation {
+    top: 0;
+    left: 0;
+    right: 0;
+    transform: none;
+    align-items: flex-end;
+    padding: 76px max(var(--page-gutter), env(safe-area-inset-right)) 0;
+    background-color: #ffffff;
+  }
+  html.about-active .project-navigation nav {
+    flex-direction: row;
+    gap: 20px;
+    padding-bottom: 14px;
+  }
+  .about-section { padding-top: 150px; }
+}

@@ -1,0 +1,39 @@
+import Image from "next/image";
+import type { AboutContent } from "@/lib/about";
+
+interface AboutSectionProps {
+  about: AboutContent;
+  sectionRef: React.Ref<HTMLElement>;
+}
+
+export default function AboutSection({ about, sectionRef }: AboutSectionProps) {
+  return (
+    <section
+      ref={sectionRef}
+      id="about"
+      aria-labelledby="about-heading"
+      className="about-section select-text"
+    >
+      <h2 id="about-heading" className="about-heading font-normal tracking-normal">
+        {about.heading}
+      </h2>
+      <div className="about-text">
+        {about.paragraphs.map((paragraph, i) => (
+          <p key={i}>{paragraph}</p>
+        ))}
+      </div>
+      {about.image && (
+        <div className="about-photo">
+          <Image
+            src={about.image}
+            alt={about.imageAlt}
+            width={1065}
+            height={1600}
+            sizes="(max-width: 768px) 100vw, 20vw"
+            className="h-auto w-full"
+          />
+        </div>
+      )}
+    </section>
+  );
+}

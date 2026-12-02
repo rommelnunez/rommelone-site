@@ -1,5 +1,6 @@
 import { getAllProjects } from "@/lib/projects";
 import { getSettings } from "@/lib/settings";
+import { getAbout } from "@/lib/about";
 import ProjectSlideshow from "@/components/ProjectSlideshow";
 
 export default function Home() {
@@ -11,6 +12,7 @@ export default function Home() {
     <ProjectSlideshow
       projects={projects.slice(0, limit)}
       siteTitle={settings.metadata.site_title}
+      about={getAbout()}
     />
   );
 }

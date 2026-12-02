@@ -16,6 +16,8 @@ import RequestAccess from "./RequestAccess";
 import { SITE_HOME_EVENT } from "./HomeLink";
 import PlaceholderFrame from "./PlaceholderFrame";
 import LoadingScreen, { type LoadingImage } from "./LoadingScreen";
+import AboutSection from "./AboutSection";
+import type { AboutContent } from "@/lib/about";
 
 type MediaFilter = "film" | "photography";
 type WorkSection = "music-videos" | "commercials";
@@ -44,15 +46,21 @@ const noop = () => {};
 interface ProjectSlideshowProps {
   projects: Project[];
   siteTitle: string;
+  about?: AboutContent | null;
 }
 
 export default function ProjectSlideshow({
   projects,
+  about,
 }: ProjectSlideshowProps) {
   const [focusedProject, setFocusedProject] = useState<Project | null>(null);
   const [focusedCutIndex, setFocusedCutIndex] = useState(0);
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>("film");
   const [workSection, setWorkSection] = useState<WorkSection>("music-videos");
+  // About lives below the slideshow: opening it collapses the dot rail and
+  // scrolls the page down; scrolling back to the top closes it.
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const aboutRef = useRef<HTMLElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [cutIndex, setCutIndex] = useState(0);
   const [wheelBlend, setWheelBlend] = useState<{
@@ -213,6 +221,11 @@ export default function ProjectSlideshow({
   useEffect(() => {
     const openHash = () => {
       const hash = decodeURIComponent(window.location.hash.slice(1)).toLowerCase();
+      if (hash === "about" && about) {
+        setAboutOpen(true);
+        setHashReady(true);
+        return;
+      }
       const project = projects.find((item) =>
         item.slug === hash || (hash === "apple" && item.title.toLowerCase().startsWith("apple"))
       );
@@ -240,16 +253,20 @@ export default function ProjectSlideshow({
       window.removeEventListener("hashchange", openHash);
       window.removeEventListener("popstate", openHash);
     };
-  }, [projects, commercialProjects, musicVideoProjects, resetWheelGesture]);
+  }, [projects, commercialProjects, musicVideoProjects, resetWheelGesture, about]);
 
   useEffect(() => {
     if (!hashReady || wheelActive || focusedProject || !current) return;
+    if (aboutOpen) {
+      if (window.location.hash !== "#about") window.history.pushState(null, "", "#about");
+      return;
+    }
     if (!window.location.hash && activeIndex === 0 && workSection === "music-videos") return;
     const hash = current.title.toLowerCase().startsWith("apple") ? "apple" : current.slug;
     if (window.location.hash !== `#${hash}`) {
       window.history.pushState(null, "", `#${hash}`);
     }
-  }, [hashReady, wheelActive, focusedProject, current, activeIndex, workSection]);
+  }, [hashReady, wheelActive, focusedProject, current, activeIndex, workSection, aboutOpen]);
 
   useEffect(() => {
     setPasswordInput("");
@@ -285,7 +302,7 @@ export default function ProjectSlideshow({
 
   // ─── Auto-advance (video-driven): called when a slide video fade-in completes ───
   const scheduleAutoAdvance = useCallback(() => {
-    if (isLoading) return;
+    if (isLoading || aboutOpen) return;
     if (autoAdvanceTimer.current) clearTimeout(autoAdvanceTimer.current);
     autoAdvanceTimer.current = setTimeout(() => {
       if (locked.current) return;
@@ -296,7 +313,7 @@ export default function ProjectSlideshow({
         locked.current = false;
       }, SECTION_FADE_MS);
     }, AUTO_ADVANCE_DELAY);
-  }, [isLoading]);
+  }, [isLoading, aboutOpen]);
 
   const clearAutoAdvance = useCallback(() => {
     if (autoAdvanceTimer.current) {
@@ -312,7 +329,7 @@ export default function ProjectSlideshow({
 
   // ─── Auto-advance (timer-driven): campaigns and placeholder slides ───
   useEffect(() => {
-    if (isLoading || isPhotos || focusedProject || deckFading || currentIsProtected) return;
+    if (isLoading || isPhotos || focusedProject || deckFading || currentIsProtected || aboutOpen) return;
     const slide = deck[activeIndex];
     if (!slide) return;
     // Slides with a single preview video are handled by scheduleAutoAdvance
@@ -342,6 +359,7 @@ export default function ProjectSlideshow({
     deckFading,
     currentIsProtected,
     isLoading,
+    aboutOpen,
   ]);
 
   // ─── Navigation ───
@@ -455,9 +473,55 @@ export default function ProjectSlideshow({
     [workSection, deckFading, commercialProjects.length, crossfadeToSection]
   );
 
+  // ─── About: scroll down to the bio, back up to close ───
+  const aboutOpenRef = useRef(aboutOpen);
+  aboutOpenRef.current = aboutOpen;
+
+  const closeAbout = useCallback(() => {
+    const container = containerRef.current;
+    if (!container || container.scrollTop <= 0) {
+      setAboutOpen(false);
+      return;
+    }
+    // The scroll listener closes About once the page is back at the top.
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    container.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  }, []);
+
+  useEffect(() => {
+    if (!aboutOpen) return;
+    clearAutoAdvance();
+    resetWheelGesture();
+    const frame = requestAnimationFrame(() => {
+      const container = containerRef.current;
+      const section = aboutRef.current;
+      if (!container || !section) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      container.scrollTo({ top: section.offsetTop, behavior: reduce ? "auto" : "smooth" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [aboutOpen, clearAutoAdvance, resetWheelGesture]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const root = document.documentElement;
+    const onScroll = () => {
+      // Header and nav turn dark once the white bio covers most of the screen.
+      root.classList.toggle("about-active", container.scrollTop > container.clientHeight * 0.5);
+      if (container.scrollTop <= 0 && aboutOpenRef.current) setAboutOpen(false);
+    };
+    container.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      container.removeEventListener("scroll", onScroll);
+      root.classList.remove("about-active");
+    };
+  }, []);
+
   // ─── Brand link: back to the first music video ───
   useEffect(() => {
     const goHome = () => {
+      if (aboutOpenRef.current) closeAbout();
       clearAutoAdvance();
       resetWheelGesture();
       setFocusedProject(null);
@@ -473,7 +537,7 @@ export default function ProjectSlideshow({
     };
     window.addEventListener(SITE_HOME_EVENT, goHome);
     return () => window.removeEventListener(SITE_HOME_EVENT, goHome);
-  }, [workSection, clearAutoAdvance, resetWheelGesture, crossfadeToSection]);
+  }, [workSection, clearAutoAdvance, resetWheelGesture, crossfadeToSection, closeAbout]);
 
   // ─── Rail scrubbing ───
   const getRailIndexFromClientY = useCallback((clientY: number) => {
@@ -561,7 +625,7 @@ export default function ProjectSlideshow({
     };
 
     const onWheel = (e: WheelEvent) => {
-      if (mediaFilter === "photography" || focusedProject || deckFading || stops.length < 2) return;
+      if (aboutOpen || mediaFilter === "photography" || focusedProject || deckFading || stops.length < 2) return;
       if (!container.contains(e.target as Node)) return;
       e.preventDefault();
       if (!e.deltaX && !e.deltaY) return;
@@ -694,7 +758,7 @@ export default function ProjectSlideshow({
       window.removeEventListener("wheel", onWheel, true);
       resetWheelGesture();
     };
-  }, [mediaFilter, focusedProject, deckFading, stops, deck, clearAutoAdvance, resetWheelGesture]);
+  }, [aboutOpen, mediaFilter, focusedProject, deckFading, stops, deck, clearAutoAdvance, resetWheelGesture]);
 
   // ─── Touch: match the wheel's project/cut axes ───
   const onTouchStart = (e: React.TouchEvent) => {
@@ -705,7 +769,7 @@ export default function ProjectSlideshow({
   };
 
   const onTouchEnd = (e: React.TouchEvent) => {
-    if (isLoading || isPhotos) return;
+    if (isLoading || isPhotos || aboutOpen) return;
     const deltaX = touchStart.current.x - e.changedTouches[0].clientX;
     const deltaY = touchStart.current.y - e.changedTouches[0].clientY;
     const axis = Math.abs(deltaX) > Math.abs(deltaY) ? "horizontal" : "vertical";
@@ -718,7 +782,7 @@ export default function ProjectSlideshow({
   // ─── Keyboard ───
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isLoading || isPhotos || focusedProject || e.target instanceof HTMLInputElement) return;
+      if (isLoading || isPhotos || focusedProject || aboutOpen || e.target instanceof HTMLInputElement) return;
       if (e.key === "ArrowDown" || e.key === "ArrowRight") {
         e.preventDefault();
         step(1, e.key === "ArrowRight" ? "horizontal" : "vertical");
@@ -730,7 +794,7 @@ export default function ProjectSlideshow({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [step, isLoading, isPhotos, focusedProject]);
+  }, [step, isLoading, isPhotos, focusedProject, aboutOpen]);
 
   // ─── Custom cursor tracking ───
   const onMouseMove = (e: React.MouseEvent) => {
@@ -950,27 +1014,32 @@ export default function ProjectSlideshow({
     !currentIsProtected &&
     cursorVisible &&
     !cursorOverUI &&
+    !aboutOpen &&
     !!current;
 
+  const chromeTheme = currentIsCampaign || aboutOpen;
   const sectionTab = (key: WorkSection, label: string) => {
-    const active = workSection === key;
+    const active = !aboutOpen && workSection === key;
     const empty = sectionCounts[key] === 0;
     return (
       <button
         key={key}
         type="button"
-        onClick={() => switchSection(key)}
+        onClick={() => {
+          if (aboutOpen) closeAbout();
+          switchSection(key);
+        }}
         disabled={empty}
         className={`flex items-baseline gap-2 text-sm tracking-normal transition-[opacity,color,border-color,transform] duration-control ${
           active
-            ? currentIsCampaign
+            ? chromeTheme
               ? "campaign-chrome-primary"
               : "text-white"
             : empty
-              ? currentIsCampaign
+              ? chromeTheme
                 ? "campaign-chrome-inactive cursor-default opacity-55"
                 : "cursor-default text-white/20"
-              : currentIsCampaign
+              : chromeTheme
                 ? "campaign-chrome-inactive cursor-pointer"
                 : "cursor-pointer text-white/35 hover:text-white/70"
         }`}
@@ -985,6 +1054,23 @@ export default function ProjectSlideshow({
     );
   };
 
+  const aboutTab = about && (
+    <button
+      type="button"
+      onClick={() => (aboutOpen ? closeAbout() : setAboutOpen(true))}
+      aria-current={aboutOpen ? "page" : undefined}
+      className={`flex items-baseline gap-2 text-sm tracking-normal transition-[opacity,color,border-color,transform] duration-control ${
+        aboutOpen
+          ? "campaign-chrome-primary"
+          : currentIsCampaign
+            ? "campaign-chrome-inactive cursor-pointer"
+            : "cursor-pointer text-white/35 hover:text-white/70"
+      }`}
+    >
+      About
+    </button>
+  );
+
   return (
     <>
       <LoadingScreen
@@ -995,7 +1081,7 @@ export default function ProjectSlideshow({
       <div
         ref={containerRef}
         className={`fixed inset-0 w-full select-none ${
-          isPhotos
+          isPhotos || aboutOpen
             ? "cursor-default overflow-y-auto"
             : `overflow-hidden ${showPlayCursor ? "cursor-none" : "cursor-default"}`
         }`}
@@ -1208,6 +1294,7 @@ export default function ProjectSlideshow({
               <nav aria-label="Work category" className="flex flex-col items-center gap-2 pb-4" onMouseEnter={() => setCursorOverUI(true)} onMouseLeave={() => setCursorOverUI(false)} onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
                 {sectionTab("music-videos", "Music videos")}
                 {sectionTab("commercials", "Commercials")}
+                {aboutTab}
               </nav>
             <div
               ref={railRef}
@@ -1241,7 +1328,7 @@ export default function ProjectSlideshow({
                   so the rail glides to its new length when sections switch. */}
               {Array.from({ length: dotSlots }, (_, i) => {
                 const project = deck[i];
-                const present = Boolean(project);
+                const present = Boolean(project) && !aboutOpen;
                 return (
                   <button
                     key={i}
@@ -1303,6 +1390,8 @@ export default function ProjectSlideshow({
             </div>
           )}
         </div>
+
+        {about && !isPhotos && <AboutSection about={about} sectionRef={aboutRef} />}
 
         {/* Bottom bar — section nav (left) + index (right) */}
         <div
