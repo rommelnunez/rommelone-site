@@ -19,7 +19,10 @@ export function generateMetadata(): Metadata {
   const description =
     settings.metadata.seo?.site_description || settings.metadata.site_description;
   const siteUrl = settings.metadata.site_url;
-  const previewProject = getAllProjects().find((project) => project.muxPlaybackId);
+  const projects = getAllProjects();
+  const previewProject =
+    projects.find((project) => project.slug === "dennis-free-joy-is-taxing") ??
+    projects.find((project) => project.muxPlaybackId);
   const previewImage = previewProject?.images[0]?.src;
 
   return {

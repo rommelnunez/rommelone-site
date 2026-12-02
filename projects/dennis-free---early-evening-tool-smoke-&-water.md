@@ -10,5 +10,5 @@ images:
   - src: /uploads/dennis-free-eet-snw-still.jpg
     caption: Dennis Free - Early Evening Tool / Smoke & Water
 date: 2026-04-28T00:00:00.000Z
-position: 1
+position: 2
 ---

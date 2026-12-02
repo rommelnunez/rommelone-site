@@ -10,5 +10,5 @@ images:
   - src: /uploads/dennis-free-joy-is-taxing-still.jpg
     caption: Dennis Free - Joy Is Taxing
 date: 2025-01-01T00:00:00.000Z
-position: 2
+position: 1
 ---
