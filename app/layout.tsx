@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 
 const siteFont = localFont({
-  src: "../public/fonts/poppins-regular.ttf",
-  weight: "400",
-  style: "normal",
+  src: [
+    { path: "../public/fonts/poppins-regular.ttf", weight: "400", style: "normal" },
+    { path: "../public/fonts/poppins-italic.ttf", weight: "400", style: "italic" },
+  ],
   display: "swap",
 });
 import ThemeProvider from "@/components/ThemeProvider";

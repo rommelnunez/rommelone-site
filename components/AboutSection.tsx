@@ -17,11 +17,8 @@ export default function AboutSection({ about, sectionRef }: AboutSectionProps) {
       <h2 id="about-heading" className="about-heading font-normal tracking-normal">
         {about.heading}
       </h2>
-      <div className="about-text">
-        {about.paragraphs.map((paragraph, i) => (
-          <p key={i}>{paragraph}</p>
-        ))}
-      </div>
+      {/* Our own markdown from _data/about.md, rendered on the server. */}
+      <div className="about-text" dangerouslySetInnerHTML={{ __html: about.html }} />
       {about.image && (
         <div className="about-photo">
           <Image

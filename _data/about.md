@@ -4,8 +4,10 @@ image: /uploads/rommel-portrait.jpg
 image_alt: Portrait of Rommel
 ---
 
-Rommel is a New York–based writer and director working across commercials, music videos and narrative film. His work ranges from conceptual visualizers inspired by progressive dance music to comedic narratives that borrow from the conventions of social content and absurdist cinema.
+Rommel is a New York–based writer and director working across commercials, music videos and narrative film. His work ranges from conceptual visualizers for progressive dance music to comedic narratives that borrow from the conventions of social content and pop cinema.
 
 He has directed music videos for artists including Mark Ambor, Sammy Rae & The Friends, Dennis Free and Black Hibiscus. His commercial clients include Apple, Kiehl's and a number of technology startups.
 
-He is currently developing Frutos, a feature about a 16-year-old boy who must navigate bankruptcy and untangle family drama through a series of phone calls with his father, who flees the city after tax collectors show up to audit his business. The film is set in 1980s Baja California, Mexico.
+On the narrative side, Rommel is a screenwriter, producer, and director. He was an associate producer on Oscar Boyson's debut feature film, _Our Hero Balthazar_. Rommel's crosscultural upbringing on the Texas-Mexico border influences his screenwriting practice through which he explores absurdist family dynamics, organized crime in Mexico, and Mexican folklore.
+
+He holds a B.S. in Computer Science and a minor in Film Studies from Columbia University.

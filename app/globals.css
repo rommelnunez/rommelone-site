@@ -172,8 +172,18 @@ mux-player {
 
 /* Trial: caption vertically centered (was bottom: 96px; mobile bottom: max(96px, calc(76px + env(safe-area-inset-bottom)))) */
 .project-caption { left: var(--page-gutter); right: var(--page-gutter); top: 50%; transform: translateY(-50%); }
-.project-title { font-size: clamp(20px, 2.2vw, 32px); line-height: 1.0375; }
-.project-meta { font-size: 15px; line-height: 1.125; flex-wrap: wrap; }
+/* One size for every title, always a single line. The cap keeps the longest
+   title (~28em wide) inside the screen, so phones size down together. */
+.project-caption {
+  --title-size: min(clamp(18px, 1.6vw, 26px), calc((100vw - 2 * var(--page-gutter) - 8px) / 28));
+}
+.project-title {
+  font-size: var(--title-size);
+  line-height: 1.0375;
+  white-space: nowrap;
+}
+/* Stays a step below the title when phones shrink it. */
+.project-meta { font-size: min(15px, calc(var(--title-size) * 0.84)); line-height: 1.125; flex-wrap: wrap; }
 /* Password ⇄ request-access forms share one spot and crossfade. */
 .access-panels { display: grid; }
 .access-panel {
@@ -256,6 +266,19 @@ mux-player {
 }
 @media (max-width: 640px) {
   .project-navigation { top: max(90px, calc(50% - 290px)); transform: none; }
+}
+
+/* Room the dot rail may fill. On phones the caption sits at the bottom, so
+   the rail stops ~16px above the title: viewport minus the rail's top
+   (section tabs ≈ 92px) minus the caption's footprint. */
+.project-navigation { --rail-max-height: calc(100dvh - 220px); }
+@media (max-width: 640px) {
+  .project-navigation {
+    --rail-max-height: calc(
+      100dvh - max(90px, calc(50dvh - 290px)) - 92px -
+        max(140px, calc(120px + env(safe-area-inset-bottom)))
+    );
+  }
 }
 
 /* ─── About: sits below the slideshow; the page scrolls down to it ─── */

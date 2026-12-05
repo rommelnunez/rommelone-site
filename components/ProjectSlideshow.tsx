@@ -836,6 +836,45 @@ export default function ProjectSlideshow({
     return project.images[0]?.src || getMuxThumbnail(project.muxPlaybackId);
   };
 
+  // Small still shown beside whichever rail dot the cursor is nearest.
+  const getRailPreviewSrc = (project: Project): string | null => {
+    const video = project.videos[0];
+    return (
+      project.images[0]?.src ||
+      getMuxThumbnail(project.muxPlaybackId, 320) ||
+      (video ? video.poster || getMuxThumbnail(video.playbackId, 320) : null)
+    );
+  };
+  const railPreview = (() => {
+    const rail = railRef.current;
+    if (railCursorY === null || aboutOpen || !rail || deck.length === 0) return null;
+    const rect = rail.getBoundingClientRect();
+    const slot = rect.height / deck.length;
+    if (slot === 0) return null;
+    const index = Math.min(
+      deck.length - 1,
+      Math.max(0, Math.floor((railCursorY - rect.top) / slot))
+    );
+    return { index, top: slot * index + slot / 2 };
+  })();
+  const railPreviewProject = railPreview ? deck[railPreview.index] : undefined;
+  const hoverPreviewSrc = railPreviewProject ? getRailPreviewSrc(railPreviewProject) : null;
+  const railPreviewVisible = Boolean(hoverPreviewSrc);
+  // Hold the last still and position while it fades out, so leaving the rail
+  // is a fade in place rather than a slide back to the top.
+  const railPreviewLastRef = useRef<{ src: string | null; top: number }>({ src: null, top: 0 });
+  const railPreviewWasVisibleRef = useRef(false);
+  if (railPreviewVisible && railPreview) {
+    railPreviewLastRef.current = { src: hoverPreviewSrc, top: railPreview.top };
+  }
+  const railPreviewSrc = railPreviewLastRef.current.src;
+  const railPreviewTop = railPreviewLastRef.current.top;
+  // Only glide between dots while already showing; appearing starts in place.
+  const railPreviewGlide = railPreviewVisible && railPreviewWasVisibleRef.current;
+  useEffect(() => {
+    railPreviewWasVisibleRef.current = railPreviewVisible;
+  });
+
   // Preload upcoming slide thumbnails
   useEffect(() => {
     if (isPhotos) return;
@@ -986,7 +1025,6 @@ export default function ProjectSlideshow({
             campaign ? "campaign-chrome-primary" : "text-white/90"
           }`}
           style={{
-            maxWidth: "min(80vw, 400px)",
             textShadow: campaign
               ? "var(--campaign-text-shadow)"
               : "0 1px 30px rgba(0,0,0,0.4)",
@@ -1298,7 +1336,7 @@ export default function ProjectSlideshow({
               </nav>
             <div
               ref={railRef}
-              className="project-dot-rail flex touch-none flex-col items-center"
+              className="project-dot-rail relative flex touch-none flex-col items-center"
               style={{
                 cursor: railScrubbing ? "grabbing" : "grab",
               }}
@@ -1344,7 +1382,7 @@ export default function ProjectSlideshow({
                     style={{
                       width: DOT_HIT_SIZE,
                       height: present
-                        ? `min(${DOT_HIT_SIZE}px, calc((100dvh - 220px) / ${Math.max(1, deck.length)}))`
+                        ? `min(${DOT_HIT_SIZE}px, calc(var(--rail-max-height) / ${Math.max(1, deck.length)}))`
                         : 0,
                       opacity: present ? 1 : 0,
                       pointerEvents: present ? undefined : "none",
@@ -1371,6 +1409,33 @@ export default function ProjectSlideshow({
                   </button>
                 );
               })}
+              {/* Hover preview: the slide's still, pinned beside the nearest dot */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute overflow-hidden rounded-[3px] bg-black/40 shadow-[0_6px_24px_rgba(0,0,0,0.35)]"
+                style={{
+                  right: "calc(100% + 10px)",
+                  top: railPreviewTop,
+                  width: 220,
+                  aspectRatio: "16 / 9",
+                  opacity: railPreviewVisible ? 1 : 0,
+                  transform: "translateY(-50%)",
+                  transition: `opacity var(--motion-control)${
+                    railPreviewGlide ? ", top 140ms var(--motion-ease)" : ""
+                  }`,
+                }}
+              >
+                {railPreviewSrc && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={railPreviewSrc}
+                    src={railPreviewSrc}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    draggable={false}
+                  />
+                )}
+              </div>
             </div>
             </aside>
           )}
