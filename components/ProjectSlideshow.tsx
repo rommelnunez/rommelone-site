@@ -20,7 +20,7 @@ import AboutSection from "./AboutSection";
 import type { AboutContent } from "@/lib/about";
 
 type MediaFilter = "film" | "photography";
-type WorkSection = "music-videos" | "commercials";
+type WorkSection = "music-videos" | "commercials" | "narrative-unscripted";
 
 
 // ─── Feature flags ───
@@ -39,7 +39,13 @@ const SCROLL_DIRECTION_NOISE_PX = 2;
 const CUT_SCROLL_COMMIT_FRACTION = 0.05;
 
 const isCampaign = (p: Project) => p.videos.length > 0;
-const isCommercial = (p: Project) => p.projectType === "commercial";
+const NARRATIVE_TYPES = new Set(["narrative", "unscripted", "documentary", "short-film"]);
+const sectionFor = (p: Project): WorkSection =>
+  p.projectType === "commercial"
+    ? "commercials"
+    : NARRATIVE_TYPES.has(p.projectType ?? "")
+      ? "narrative-unscripted"
+      : "music-videos";
 const pad = (n: number) => String(n).padStart(2, "0");
 const noop = () => {};
 
@@ -145,15 +151,16 @@ export default function ProjectSlideshow({
       ),
     [projects]
   );
-  const musicVideoProjects = useMemo(
-    () => filmProjects.filter((p) => !isCommercial(p)),
-    [filmProjects]
-  );
-  const commercialProjects = useMemo(
-    () => filmProjects.filter(isCommercial),
-    [filmProjects]
-  );
-  const deck = workSection === "commercials" ? commercialProjects : musicVideoProjects;
+  const sectionDecks = useMemo(() => {
+    const decks: Record<WorkSection, Project[]> = {
+      "music-videos": [],
+      commercials: [],
+      "narrative-unscripted": [],
+    };
+    for (const p of filmProjects) decks[sectionFor(p)].push(p);
+    return decks;
+  }, [filmProjects]);
+  const deck = sectionDecks[workSection];
   const stops = useMemo(
     () => deck.flatMap((project, projectIndex) =>
       Array.from({ length: Math.max(1, project.videos.length) }, (_, cut) => ({
@@ -190,17 +197,13 @@ export default function ProjectSlideshow({
       ? matches.reduce((sum, item) => sum + item.stop!.cutIndex * item.weight, 0) / weight
       : 0;
   };
-  const dotSlots = Math.max(musicVideoProjects.length, commercialProjects.length);
+  const dotSlots = Math.max(...Object.values(sectionDecks).map((d) => d.length));
   const current = deck[activeIndex];
   const currentIsCampaign = current ? isCampaign(current) : false;
   const currentIsProtected = Boolean(
     current?.accessPassword && !unlockedProjects.includes(current.slug)
   );
 
-  const sectionCounts = {
-    "music-videos": musicVideoProjects.length,
-    commercials: commercialProjects.length,
-  };
 
   // Refs mirrored for event handlers registered once
   const activeIndexRef = useRef(activeIndex);
@@ -231,9 +234,8 @@ export default function ProjectSlideshow({
       );
       if (project) {
         resetWheelGesture();
-        const section = isCommercial(project) ? "commercials" : "music-videos";
-        const sectionDeck = section === "commercials" ? commercialProjects : musicVideoProjects;
-        const index = sectionDeck.findIndex((item) => item.slug === project.slug);
+        const section = sectionFor(project);
+        const index = sectionDecks[section].findIndex((item) => item.slug === project.slug);
         if (index >= 0) {
           setFocusedProject(null);
           setWorkSection(section);
@@ -253,7 +255,7 @@ export default function ProjectSlideshow({
       window.removeEventListener("hashchange", openHash);
       window.removeEventListener("popstate", openHash);
     };
-  }, [projects, commercialProjects, musicVideoProjects, resetWheelGesture, about]);
+  }, [projects, sectionDecks, resetWheelGesture, about]);
 
   useEffect(() => {
     if (!hashReady || wheelActive || focusedProject || !current) return;
@@ -467,10 +469,10 @@ export default function ProjectSlideshow({
   const switchSection = useCallback(
     (next: WorkSection) => {
       if (next === workSection || deckFading) return;
-      if (next === "commercials" && commercialProjects.length === 0) return;
+      if (sectionDecks[next].length === 0) return;
       crossfadeToSection(next);
     },
-    [workSection, deckFading, commercialProjects.length, crossfadeToSection]
+    [workSection, deckFading, sectionDecks, crossfadeToSection]
   );
 
   // ─── About: scroll down to the bio, back up to close ───
@@ -1058,7 +1060,7 @@ export default function ProjectSlideshow({
   const chromeTheme = currentIsCampaign || aboutOpen;
   const sectionTab = (key: WorkSection, label: string) => {
     const active = !aboutOpen && workSection === key;
-    const empty = sectionCounts[key] === 0;
+    const empty = sectionDecks[key].length === 0;
     return (
       <button
         key={key}
@@ -1332,6 +1334,7 @@ export default function ProjectSlideshow({
               <nav aria-label="Work category" className="flex flex-col items-center gap-2 pb-4" onMouseEnter={() => setCursorOverUI(true)} onMouseLeave={() => setCursorOverUI(false)} onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
                 {sectionTab("music-videos", "Music videos")}
                 {sectionTab("commercials", "Commercials")}
+                {sectionTab("narrative-unscripted", "Narrative & Unscripted")}
                 {aboutTab}
               </nav>
             <div
