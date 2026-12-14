@@ -156,6 +156,12 @@ export default defineConfig({
             description: "Optional. Shows a \"Visit on Instagram\" button under the title. Use the full address starting with https://.",
           },
           {
+            type: "string",
+            name: "youtube_url",
+            label: "YouTube link",
+            description: "Optional. Shows a \"Watch on YouTube\" button under the title. Use the full address starting with https://.",
+          },
+          {
             type: "object",
             name: "images",
             label: "Images",

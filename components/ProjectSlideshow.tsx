@@ -2,7 +2,7 @@
 
 import { formatRole } from "@/lib/format-role";
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { Project } from "@/lib/types";
 import { getMuxThumbnail } from "@/lib/mux";
@@ -1048,6 +1048,29 @@ export default function ProjectSlideshow({
     );
   };
 
+  // Pill link under a project title; opens off-site without opening the player.
+  const externalLink = (href: string, label: string, campaign: boolean, glyph: ReactNode) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`project-link pointer-events-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs tracking-normal transition-[color,border-color,background-color] duration-control ${
+        campaign ? "campaign-chrome-muted" : "text-white/75 hover:text-white"
+      }`}
+      onClick={(e) => e.stopPropagation()}
+      onMouseEnter={() => setCursorOverUI(true)}
+      onMouseLeave={() => setCursorOverUI(false)}
+      onTouchStart={(e) => e.stopPropagation()}
+      onTouchEnd={(e) => e.stopPropagation()}
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8">
+        {glyph}
+      </svg>
+      {label}
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  );
+
   const renderCaption = (
     project: Project,
     opts: { opacity: number; raised: boolean }
@@ -1084,28 +1107,22 @@ export default function ProjectSlideshow({
           {projectRole && project.year && <span className="opacity-40">·</span>}
           {project.year && <span>{project.year}</span>}
         </div>
-        {project.instagramUrl && (
-          <a
-            href={project.instagramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`project-link pointer-events-auto mt-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs tracking-normal transition-[color,border-color,background-color] duration-control ${
-              campaign ? "campaign-chrome-muted" : "text-white/75 hover:text-white"
-            }`}
-            onClick={(e) => e.stopPropagation()}
-            onMouseEnter={() => setCursorOverUI(true)}
-            onMouseLeave={() => setCursorOverUI(false)}
-            onTouchStart={(e) => e.stopPropagation()}
-            onTouchEnd={(e) => e.stopPropagation()}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <rect x="3" y="3" width="18" height="18" rx="5" />
-              <circle cx="12" cy="12" r="4" />
-              <circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" stroke="none" />
-            </svg>
-            Visit on Instagram
-            <span className="sr-only">(opens in a new tab)</span>
-          </a>
+        {(project.instagramUrl || project.youtubeUrl) && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {project.instagramUrl && externalLink(project.instagramUrl, "Visit on Instagram", campaign, (
+              <>
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" stroke="none" />
+              </>
+            ))}
+            {project.youtubeUrl && externalLink(project.youtubeUrl, "Watch on YouTube", campaign, (
+              <>
+                <rect x="2.5" y="5" width="19" height="14" rx="4" />
+                <path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor" stroke="none" />
+              </>
+            ))}
+          </div>
         )}
       </div>
     );

@@ -18,8 +18,9 @@ function parseProject(filePath: string): Project | null {
     title: data.title,
     description: data.description || "",
     accessPassword: data.access_password || undefined,
-    // Only full https:// addresses become a "Visit on Instagram" link.
+    // Only full https:// addresses become "Visit on Instagram" / "Watch on YouTube" links.
     instagramUrl: /^https:\/\//.test(data.instagram_url || "") ? data.instagram_url : undefined,
+    youtubeUrl: /^https:\/\//.test(data.youtube_url || "") ? data.youtube_url : undefined,
     muxPlaybackId: data.mux_playback_id || null,
     aspect: data.aspect === "9x16" ? "9x16" : "16x9",
     videos: (data.videos || [])

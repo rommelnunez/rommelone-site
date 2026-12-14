@@ -22,6 +22,7 @@ export interface Project {
   description: string;
   accessPassword?: string;
   instagramUrl?: string;
+  youtubeUrl?: string;
   muxPlaybackId: string | null;
   /** Shape of the main video; vertical ones sit on a blurred backdrop. */
   aspect: "16x9" | "9x16";
