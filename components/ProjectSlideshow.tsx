@@ -599,6 +599,12 @@ export default function ProjectSlideshow({
     scrubIndexRef.current = activeIndexRef.current;
     railScrubbingRef.current = false;
     setRailScrubbing(false);
+    // Touch and pen never send mouseleave, so drop the hover preview and dot
+    // magnification as soon as the finger lifts.
+    if (e.pointerType !== "mouse") {
+      setRailCursorY(null);
+      setCursorOverUI(false);
+    }
     window.setTimeout(() => {
       railClickSuppressedRef.current = false;
     }, 0);
@@ -1203,7 +1209,7 @@ export default function ProjectSlideshow({
         ref={containerRef}
         className={`fixed inset-0 w-full select-none ${
           isPhotos || aboutOpen
-            ? "cursor-default overflow-y-auto"
+            ? "cursor-default overflow-y-auto overflow-x-hidden overscroll-x-none"
             : `overflow-hidden ${showPlayCursor ? "cursor-none" : "cursor-default"}`
         }`}
         style={{ height: "100dvh" }}

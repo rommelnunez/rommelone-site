@@ -370,10 +370,15 @@ html.about-active .site-header { background-color: #ffffff; }
     padding: 76px max(var(--page-gutter), env(safe-area-inset-right)) 0;
     background-color: #ffffff;
   }
+  /* Tabs stay on one line each; the row wraps instead of running off-screen. */
   html.about-active .project-navigation nav {
     flex-direction: row;
-    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
+    gap: 6px 20px;
     padding-bottom: 14px;
   }
+  html.about-active .project-navigation nav > button { white-space: nowrap; }
   .about-section { padding-top: 150px; }
 }
