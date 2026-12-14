@@ -136,6 +136,17 @@ export default function ProjectSlideshow({
 
   const isPhotos = mediaFilter === "photography";
 
+  // Vertical videos mirror themselves in the blurred backdrop only where the
+  // backdrop shows beside the frame; on phones the frame fills the screen.
+  const [liveVerticalBackdrop, setLiveVerticalBackdrop] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-aspect-ratio: 10/16)");
+    const update = () => setLiveVerticalBackdrop(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
   // Partition projects
   const filmProjects = useMemo(
     () =>
@@ -972,25 +983,22 @@ export default function ProjectSlideshow({
 
     const thumb = getThumbnail(project);
     if (!thumb && !project.placeholder) return null;
-    return (
-      <div
-        key={project.slug}
-        className="absolute inset-0"
-        style={{ opacity: opts.opacity, transition: opts.transition, zIndex: opts.zIndex }}
-      >
+    const vertical = project.aspect === "9x16";
+    const media = (
+      <>
         {thumb ? (
           <ProgressiveImage
             src={thumb}
             alt={project.title}
             fill
             className="object-cover"
-            sizes="100vw"
+            sizes={vertical ? "56.25vh" : "100vw"}
             priority={opts.priority}
             revealClassName="duration-scene ease-site"
           />
         ) : (
           <PlaceholderFrame
-            label="16:9 · placeholder"
+            label={vertical ? "9:16 · placeholder" : "16:9 · placeholder"}
             sublabel="Add a Mux playback ID to replace"
             hueSeed={project.slug.length}
           />
@@ -1001,6 +1009,39 @@ export default function ProjectSlideshow({
             startTime={AUTOPLAY_START_SECONDS}
             onPlaybackStarted={opts.onPlaybackStarted}
           />
+        )}
+      </>
+    );
+    return (
+      <div
+        key={project.slug}
+        className={`absolute inset-0 ${vertical ? "overflow-hidden bg-black" : ""}`}
+        style={{ opacity: opts.opacity, transition: opts.transition, zIndex: opts.zIndex }}
+      >
+        {vertical ? (
+          <>
+            <div className="vertical-backdrop" aria-hidden="true">
+              {thumb && (
+                <ProgressiveImage
+                  src={thumb}
+                  alt=""
+                  fill
+                  className="object-cover"
+                  sizes="50vw"
+                  revealClassName="duration-scene ease-site"
+                />
+              )}
+              {opts.showVideo && liveVerticalBackdrop && (
+                <SlideVideoPreview
+                  playbackId={project.muxPlaybackId!}
+                  startTime={AUTOPLAY_START_SECONDS}
+                />
+              )}
+            </div>
+            <div className="vertical-frame">{media}</div>
+          </>
+        ) : (
+          media
         )}
         <div className="project-scrim pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30" />
       </div>
@@ -1043,6 +1084,29 @@ export default function ProjectSlideshow({
           {projectRole && project.year && <span className="opacity-40">·</span>}
           {project.year && <span>{project.year}</span>}
         </div>
+        {project.instagramUrl && (
+          <a
+            href={project.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`project-link pointer-events-auto mt-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs tracking-normal transition-[color,border-color,background-color] duration-control ${
+              campaign ? "campaign-chrome-muted" : "text-white/75 hover:text-white"
+            }`}
+            onClick={(e) => e.stopPropagation()}
+            onMouseEnter={() => setCursorOverUI(true)}
+            onMouseLeave={() => setCursorOverUI(false)}
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchEnd={(e) => e.stopPropagation()}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" stroke="none" />
+            </svg>
+            Visit on Instagram
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        )}
       </div>
     );
   };

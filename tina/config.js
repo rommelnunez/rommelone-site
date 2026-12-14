@@ -140,6 +140,22 @@ export default defineConfig({
             description: "The year the project was realized e.g. 2023",
           },
           {
+            type: "string",
+            name: "aspect",
+            label: "Video shape",
+            description: "Vertical videos play centred on a blurred copy of their still.",
+            options: [
+              { value: "16x9", label: "Horizontal (16:9)" },
+              { value: "9x16", label: "Vertical (9:16)" },
+            ],
+          },
+          {
+            type: "string",
+            name: "instagram_url",
+            label: "Instagram link",
+            description: "Optional. Shows a \"Visit on Instagram\" button under the title. Use the full address starting with https://.",
+          },
+          {
             type: "object",
             name: "images",
             label: "Images",

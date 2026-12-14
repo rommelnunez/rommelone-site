@@ -21,7 +21,10 @@ export interface Project {
   title: string;
   description: string;
   accessPassword?: string;
+  instagramUrl?: string;
   muxPlaybackId: string | null;
+  /** Shape of the main video; vertical ones sit on a blurred backdrop. */
+  aspect: "16x9" | "9x16";
   videos: ProjectVideo[];
   placeholder: boolean;
   year: number | null;

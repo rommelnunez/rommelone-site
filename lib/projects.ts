@@ -18,7 +18,10 @@ function parseProject(filePath: string): Project | null {
     title: data.title,
     description: data.description || "",
     accessPassword: data.access_password || undefined,
+    // Only full https:// addresses become a "Visit on Instagram" link.
+    instagramUrl: /^https:\/\//.test(data.instagram_url || "") ? data.instagram_url : undefined,
     muxPlaybackId: data.mux_playback_id || null,
+    aspect: data.aspect === "9x16" ? "9x16" : "16x9",
     videos: (data.videos || [])
       // `hidden: true` keeps a cut in the file but off the site.
       .filter((v: { mux_playback_id?: string; label?: string; hidden?: boolean } | null) => v && !v.hidden)
