@@ -306,8 +306,9 @@ mux-player {
   column-gap: 48px;
   row-gap: clamp(24px, 2.2vw, 40px);
   align-content: start;
-  /* Right padding clears the fixed section nav. */
-  padding: 160px calc(var(--page-gutter) + 140px) 140px var(--page-gutter);
+  /* Right padding clears the fixed section nav (~160px wide, one gutter in
+     from the edge) with a 48px gap to spare. */
+  padding: 160px calc(var(--page-gutter) + 210px) 140px var(--page-gutter);
 }
 .about-heading {
   grid-area: heading;
@@ -401,7 +402,7 @@ mux-player {
 }
 /* Tablets and small laptops: the right column gets too narrow for the photo,
    so it drops under the bio, as wide as one text column. */
-@media (min-width: 769px) and (max-width: 1100px) {
+@media (min-width: 769px) and (max-width: 1180px) {
   .about-section {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "heading" "text" "photo";
