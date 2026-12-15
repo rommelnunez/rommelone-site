@@ -9,6 +9,8 @@ export interface AboutContent {
   heading: string;
   image: string | null;
   imageAlt: string;
+  /** Caption lines under the photo, as inline HTML. */
+  imageCaption: string[];
   /** Body rendered from markdown (italics, bold, links). */
   html: string;
 }
@@ -23,6 +25,11 @@ export const getAbout = cache((): AboutContent | null => {
     heading: data.heading || "Biography",
     image: data.image || null,
     imageAlt: data.image_alt || "",
+    imageCaption: (Array.isArray(data.image_caption) ? data.image_caption : [])
+      .filter((line: unknown) => typeof line === "string" && line.trim())
+      .map((line: string) =>
+        String(remark().use(html).processSync(line)).replace(/^<p>|<\/p>\s*$/g, "")
+      ),
     html: String(remark().use(html).processSync(content)),
   };
 });

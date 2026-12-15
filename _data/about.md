@@ -1,7 +1,12 @@
 ---
 heading: Biography
 image: /uploads/rommel-cyan-avatar.jpg
-image_alt: Portrait of Rommel
+image_alt: Self-portrait of Rommel, cyanotype
+# One caption line per row; *asterisks* for italics.
+image_caption:
+  - '*Self-portrait* 2026'
+  - Cyanotype on paper, scanned
+  - 4″ × 4″
 ---
 
 Rommel is a New York–based writer and director working across commercials, music videos and narrative film. His work ranges from conceptual visualizers for progressive dance music to comedic narratives that borrow from the conventions of social content and pop cinema.

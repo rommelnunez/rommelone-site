@@ -298,12 +298,13 @@ mux-player {
   background: #ffffff;
   color: #101010;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 4fr);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   grid-template-areas:
-    "heading text"
-    "photo text";
+    "heading photo"
+    "text photo";
   column-gap: 48px;
+  row-gap: clamp(24px, 2.2vw, 40px);
   align-content: start;
   /* Right padding clears the fixed section nav. */
   padding: 160px calc(var(--page-gutter) + 140px) 140px var(--page-gutter);
@@ -323,11 +324,21 @@ mux-player {
 }
 .about-text p { margin: 0 0 1em; }
 .about-text p:last-child { margin-bottom: 0; }
-/* Desktop: the photo sits in the label column, under "Biography". */
+/* Desktop: "Biography" heads the text; the photo hangs top right like a
+   plate in a catalogue, its caption set small beneath it. */
 .about-photo {
   grid-area: photo;
-  margin-top: clamp(24px, 2.2vw, 40px);
+  margin: 0;
 }
+.about-caption {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+  color: #101010;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.about-caption em { font-style: italic; }
 @media (max-width: 768px) {
   .about-section {
     grid-template-columns: 1fr;

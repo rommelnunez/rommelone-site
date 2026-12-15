@@ -20,7 +20,7 @@ export default function AboutSection({ about, sectionRef }: AboutSectionProps) {
       {/* Our own markdown from _data/about.md, rendered on the server. */}
       <div className="about-text" dangerouslySetInnerHTML={{ __html: about.html }} />
       {about.image && (
-        <div className="about-photo">
+        <figure className="about-photo">
           <Image
             src={about.image}
             alt={about.imageAlt}
@@ -29,7 +29,15 @@ export default function AboutSection({ about, sectionRef }: AboutSectionProps) {
             sizes="(max-width: 768px) 100vw, 20vw"
             className="h-auto w-full"
           />
-        </div>
+          {about.imageCaption.length > 0 && (
+            <figcaption className="about-caption">
+              {about.imageCaption.map((line, i) => (
+                // Our own markdown from _data/about.md, rendered on the server.
+                <span key={i} dangerouslySetInnerHTML={{ __html: line }} />
+              ))}
+            </figcaption>
+          )}
+        </figure>
       )}
     </section>
   );
