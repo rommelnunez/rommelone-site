@@ -24,8 +24,8 @@ export default function AboutSection({ about, sectionRef }: AboutSectionProps) {
           <Image
             src={about.image}
             alt={about.imageAlt}
-            width={1065}
-            height={1600}
+            width={1920}
+            height={1920}
             sizes="(max-width: 768px) 100vw, 20vw"
             className="h-auto w-full"
           />

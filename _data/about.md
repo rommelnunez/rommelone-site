@@ -1,6 +1,6 @@
 ---
 heading: Biography
-image: /uploads/rommel-portrait.jpg
+image: /uploads/rommel-cyan-avatar.jpg
 image_alt: Portrait of Rommel
 ---
 
