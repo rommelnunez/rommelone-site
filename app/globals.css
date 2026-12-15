@@ -339,6 +339,16 @@ mux-player {
   line-height: 1.35;
 }
 .about-caption em { font-style: italic; }
+/* Tablets and small laptops: the right column gets too narrow for the photo,
+   so it drops under the bio, as wide as one text column. */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .about-section {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "heading" "text" "photo";
+    row-gap: 40px;
+  }
+  .about-photo { width: calc((100% - 48px) / 2); }
+}
 @media (max-width: 768px) {
   .about-section {
     grid-template-columns: 1fr;
