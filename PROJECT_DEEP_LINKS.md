@@ -25,7 +25,6 @@ These links open the local hot reload site. Film projects select their slide; ph
 | Black Hibiscus - FAST LOVE EP Live at The Pink Frog Cafe | [#black-hibiscus-fast-love-ep-live-at-the-pink-frog-cafe](http://localhost:3000/#black-hibiscus-fast-love-ep-live-at-the-pink-frog-cafe) |
 | Black Hibiscus - MORE THAN FRIENDS | [#black-hibiscus-more-than-friends](http://localhost:3000/#black-hibiscus-more-than-friends) |
 | Rachel Bochner - Angel Numbers | [#rachel-bochner-angel-numbers](http://localhost:3000/#rachel-bochner-angel-numbers) |
-| Black Hibiscus - FAST LOVE | [#black-hibiscus-fast-love](http://localhost:3000/#black-hibiscus-fast-love) |
 | Black Hibiscus - INFATUATION | [#black-hibiscus-infatuation](http://localhost:3000/#black-hibiscus-infatuation) |
 | Black Hibiscus - YOU, ME AND HER | [#black-hibiscus-you-me-and-her](http://localhost:3000/#black-hibiscus-you-me-and-her) |
 | Mark Ambor - Hair Toss, Arms Crossed | [#mark-ambor-hair-toss-arms-crossed](http://localhost:3000/#mark-ambor-hair-toss-arms-crossed) |
